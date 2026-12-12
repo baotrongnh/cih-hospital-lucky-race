@@ -113,6 +113,7 @@ function App() {
           const parsedCount = Number.isFinite(count) ? Math.floor(count) : 2
           const boundedCount = Math.max(2, Math.min(30, parsedCount))
           setCustomCount(String(boundedCount))
+          setPreviewState('idle')
           setRacers(Array.from({ length: boundedCount }, (_, index) => createRacer(`Player ${formatNumber(index + 1)}`)))
           setResults([])
           setPhase('setup')
@@ -156,6 +157,7 @@ function App() {
           }))
           setRacers(raceRacers)
           setResults([])
+          setPreviewState('idle')
           setCountdown('3')
           const nextSeed = replay ? raceSeed : seed.trim()
           gameRef.current?.startRace({
@@ -173,6 +175,7 @@ function App() {
      const newRace = () => {
           gameRef.current?.resetRace()
           setResults([])
+          setPreviewState('idle')
           setCountdown('')
           setRaceSeed('')
           setSeed('')

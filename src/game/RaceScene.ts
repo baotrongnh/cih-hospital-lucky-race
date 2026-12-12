@@ -399,13 +399,14 @@ export class RaceScene extends Phaser.Scene {
 
      private animateRunners(seconds: number) {
           const racing = this.phase === 'racing'
+          const running = racing || (this.phase === 'setup' && this.previewState === 'run')
           const frozen = this.phase === 'paused' || this.phase === 'finished'
-          if (!frozen) this.raceClock += seconds * (racing && this.raceOptions ? this.raceOptions.speed : 0.45)
+          if (!frozen) this.raceClock += seconds * (racing && this.raceOptions ? this.raceOptions.speed : running ? 1 : 0.45)
           this.runners.forEach((runner, index) => {
-               const bounce = frozen ? 0 : Math.sin(this.raceClock * (racing ? 14 : 3.2) + runner.wobble + index) * (racing ? 11 : 1.4)
+               const bounce = frozen ? 0 : Math.sin(this.raceClock * (running ? 14 : 3.2) + runner.wobble + index) * (running ? 11 : 1.4)
                runner.image.setY(runner.laneY + 7 + bounce)
-               runner.image.setRotation(frozen ? 0 : Math.sin(this.raceClock * 3 + runner.wobble) * (racing ? 0.08 : 0.012))
-               const squash = frozen ? 1 : 1 + Math.sin(this.raceClock * 9 + runner.wobble) * (racing ? 0.065 : 0.007)
+               runner.image.setRotation(frozen ? 0 : Math.sin(this.raceClock * 3 + runner.wobble) * (running ? 0.08 : 0.012))
+               const squash = frozen ? 1 : 1 + Math.sin(this.raceClock * 9 + runner.wobble) * (running ? 0.065 : 0.007)
                runner.image.setScale(runner.baseScaleX * squash, runner.baseScaleY / squash)
                runner.label.setY(runner.laneY - 22 + Math.sin(this.raceClock * 2 + index) * 0.8)
           })
