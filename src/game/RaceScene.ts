@@ -508,22 +508,30 @@ export class RaceScene extends Phaser.Scene {
 
           const waterTop = poolY + 8
           const waterBottom = poolY + poolHeight - 8
-          graphics.fillStyle(0xffd14c, 0.22).fillRoundedRect(this.startLineX - 8, waterTop, 16, waterBottom - waterTop, 7)
-          graphics.fillStyle(0xffe083, 0.92).fillRoundedRect(this.startLineX - 2, waterTop, 4, waterBottom - waterTop, 2)
-          graphics.fillStyle(0xf4fbff, 0.98).fillRoundedRect(this.finishLineX - 8, waterTop, 16, waterBottom - waterTop, 2)
+          const sceneScale = RACE_SCENE_WIDTH / DESIGN_WIDTH
+          const startLine = this.startLineX / sceneScale
+          const finishLine = this.finishLineX / sceneScale
+          graphics.fillStyle(0xffd14c, 0.22).fillRoundedRect(startLine - 8, waterTop, 16, waterBottom - waterTop, 7)
+          graphics.fillStyle(0xffe083, 0.92).fillRoundedRect(startLine - 2, waterTop, 4, waterBottom - waterTop, 2)
+
           const checkerSize = 12
+          const finishWidth = checkerSize * 2
+          graphics.fillStyle(0xf4fbff, 0.98).fillRect(finishLine - finishWidth / 2, waterTop, finishWidth, waterBottom - waterTop)
           for (let row = 0; row < Math.ceil((waterBottom - waterTop) / checkerSize); row += 1) {
                for (let column = 0; column < 2; column += 1) {
                     if ((row + column) % 2 === 0) {
                          graphics.fillStyle(0x08305e, 1).fillRect(
-                              this.finishLineX - 8 + column * checkerSize,
+                              finishLine - finishWidth / 2 + column * checkerSize,
                               waterTop + row * checkerSize,
                               checkerSize,
-                              checkerSize,
+                              Math.min(checkerSize, waterBottom - (waterTop + row * checkerSize)),
                          )
                     }
                }
           }
+          graphics.lineStyle(2, 0xffd45e, 0.95)
+               .lineBetween(finishLine - finishWidth / 2 - 2, waterTop, finishLine - finishWidth / 2 - 2, waterBottom)
+               .lineBetween(finishLine + finishWidth / 2 + 2, waterTop, finishLine + finishWidth / 2 + 2, waterBottom)
 
           graphics.fillStyle(0xf7fbff, 0.94).fillRect(0, height - 13, width, 13)
           const tileWidth = 22
