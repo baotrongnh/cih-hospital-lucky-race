@@ -1,0 +1,1497 @@
+body {
+     overflow: hidden;
+     background: #58b6d2;
+}
+
+.app-shell {
+     position: relative;
+     width: 100%;
+     height: 100dvh;
+     min-height: 0;
+     overflow: hidden;
+     background: #58b6d2;
+}
+
+.app-shell > .topbar {
+     position: absolute;
+     z-index: 5;
+     inset: 0 0 auto;
+     height: 62px;
+     padding: 0 20px;
+     background: linear-gradient(180deg, rgba(7, 37, 68, .68), rgba(7, 37, 68, 0));
+     box-shadow: none;
+}
+
+.brand-logo {
+     width: 54px;
+     height: 48px;
+     padding: 3px;
+     background: rgba(255, 255, 255, .96);
+}
+
+.brand-copy strong,
+.brand-copy small {
+     color: #fff;
+     text-shadow: 0 1px 5px rgba(0, 31, 57, .55);
+}
+
+.topbar-actions .icon-button {
+     color: #fff;
+     background: rgba(8, 39, 67, .72);
+     border: 1px solid rgba(255, 255, 255, .3);
+     box-shadow: 0 4px 14px rgba(0, 30, 55, .18);
+}
+
+.app-shell .brand-logo {
+     width: 52px;
+     height: 48px;
+     padding: 3px;
+     object-fit: contain;
+     background: #fff;
+     border-radius: 10px;
+     box-shadow: 0 4px 14px rgba(0, 30, 55, .2);
+}
+
+.app-shell > .page-content {
+     position: absolute;
+     inset: 0;
+     width: 100%;
+     height: 100%;
+     margin: 0;
+     padding: 0;
+     overflow: hidden;
+}
+
+.app-shell .page-heading,
+.app-shell .arena-heading,
+.app-shell .results-strip {
+     display: none;
+}
+
+.app-shell .game-layout {
+     position: relative;
+     display: block;
+     width: 100%;
+     height: 100%;
+}
+
+.app-shell .arena-column,
+.app-shell .arena-panel {
+     position: absolute;
+     inset: 0;
+     display: block;
+     width: 100%;
+     height: 100%;
+     min-height: 0;
+     padding: 0;
+     overflow: hidden;
+     background: transparent;
+     border: 0;
+     border-radius: 0;
+     box-shadow: none;
+}
+
+.app-shell .track-frame {
+     position: absolute;
+     inset: 0;
+     display: block;
+     width: 100%;
+     height: 100%;
+     margin: 0;
+     padding: 0;
+     overflow: hidden;
+     background: #58b6d2;
+     border: 0;
+     border-radius: 0;
+}
+
+.app-shell .track-frame {
+     display: flex;
+     flex-direction: column;
+}
+
+.app-shell .track-scroll {
+     width: 100%;
+     min-width: 0;
+     min-height: 0;
+     height: auto;
+     flex: 1 1 auto;
+     display: flex;
+     align-items: flex-start;
+     justify-content: center;
+     overflow: auto;
+     overscroll-behavior: contain;
+     scrollbar-color: rgba(175, 219, 236, .55) transparent;
+     scrollbar-width: thin;
+}
+
+.app-shell .phaser-host {
+     width: 100%;
+     height: auto;
+     min-width: 0;
+     flex: 0 0 auto;
+     display: flex;
+     justify-content: center;
+     overflow: visible;
+     line-height: 0;
+}
+
+.app-shell .phaser-host canvas {
+     width: min(100%, calc(211dvh - 445px)) !important;
+     height: auto !important;
+     max-width: 100%;
+     max-height: calc(100dvh - 211px);
+     object-fit: contain;
+}
+
+.app-shell .track-frame {
+     inset: 78px 0 0;
+     height: auto;
+     background: #79d4ed;
+}
+
+.app-shell .track-legend {
+     position: relative;
+     z-index: 3;
+     flex: 0 0 31px;
+     color: #e2f8ff;
+}
+
+.app-shell .track-mode {
+     color: #23657f;
+     box-shadow: 0 3px 12px rgba(0, 57, 84, .12);
+}
+
+.game-load-error {
+     position: absolute;
+     z-index: 12;
+     top: 50%;
+     left: 50%;
+     width: min(360px, calc(100vw - 32px));
+     margin: 0;
+     padding: 14px 18px;
+     color: #8e2632;
+     background: #fff3f3;
+     border: 1px solid #ffc5c8;
+     border-radius: 12px;
+     box-shadow: 0 8px 24px rgba(0, 25, 45, .2);
+     font-size: 14px;
+     line-height: 1.5;
+     text-align: center;
+     transform: translate(-50%, -50%);
+}
+
+.app-shell .arena-controls {
+     position: absolute;
+     z-index: 3;
+     left: 18px;
+     bottom: 17px;
+     min-height: 0;
+     padding: 0;
+}
+
+.app-shell .main-controls {
+     gap: 7px;
+     padding: 6px;
+     background: rgba(5, 33, 59, .82);
+     border: 1px solid rgba(255, 255, 255, .18);
+     border-radius: 13px;
+     box-shadow: 0 8px 24px rgba(0, 28, 50, .24);
+     backdrop-filter: blur(8px);
+}
+
+.app-shell .main-controls .button {
+     min-height: 38px;
+     border: 0;
+     border-radius: 9px;
+}
+
+.app-shell .leaderboard-panel {
+     position: absolute;
+     z-index: 4;
+     top: 72px;
+     right: 16px;
+     bottom: 16px;
+     width: clamp(228px, 21vw, 290px);
+     height: auto;
+     min-height: 0;
+     display: flex;
+     flex-direction: column;
+     padding: 13px 11px 10px;
+     overflow: hidden;
+     background: rgba(8, 38, 63, .78);
+     border: 1px solid rgba(255, 255, 255, .26);
+     border-radius: 17px;
+     box-shadow: 0 12px 35px rgba(0, 30, 54, .24);
+     backdrop-filter: blur(10px);
+}
+
+.app-shell .leaderboard-heading {
+     padding-bottom: 8px;
+}
+
+.app-shell .leaderboard-heading h2 {
+     margin-top: 2px;
+     font-size: 17px;
+}
+
+.app-shell .leaderboard-heading .section-label {
+     font-size: 8px;
+}
+
+.app-shell .leaderboard-live {
+     padding: 5px 7px;
+     font-size: 7px;
+}
+
+.app-shell .leaderboard-list {
+     flex: 1 1 auto;
+     min-height: 0;
+     grid-template-columns: 1fr;
+     gap: 4px;
+     margin: 5px -2px 0;
+     padding: 0 2px 4px;
+     overflow-x: hidden;
+     overflow-y: auto;
+     scrollbar-color: rgba(175, 219, 236, .55) transparent;
+     scrollbar-width: thin;
+}
+
+.app-shell .leader-row {
+     min-height: clamp(31px, 4.2dvh, 39px);
+     grid-template-columns: 25px 31px minmax(0, 1fr) 28px;
+     gap: 6px;
+     padding: 3px 5px;
+     border-radius: 9px;
+}
+
+.app-shell .leader-rank {
+     font-size: 10px;
+}
+
+.app-shell .leader-avatar {
+     width: 29px;
+     height: 29px;
+     border-radius: 8px;
+}
+
+.app-shell .leader-avatar img {
+     width: 36px;
+     height: 36px;
+}
+
+.app-shell .leader-name {
+     font-size: 10px;
+}
+
+.app-shell .leader-state {
+     font-size: 7px;
+}
+
+.app-shell .setup-panel {
+     display: none;
+}
+
+.setup-heading-actions {
+     display: flex;
+     align-items: center;
+     gap: 8px;
+}
+
+.app-shell.crew-open::before {
+     position: fixed;
+     z-index: 20;
+     inset: 0;
+     content: '';
+     background: rgba(5, 25, 42, .62);
+     backdrop-filter: blur(7px);
+}
+
+.app-shell.crew-open .setup-panel {
+     position: fixed;
+     z-index: 21;
+     top: 72px;
+     right: 16px;
+     bottom: 16px;
+     width: min(440px, calc(100vw - 32px));
+     min-height: 0;
+     display: flex;
+     flex-direction: column;
+     gap: 12px;
+     padding: 18px;
+     overflow-x: hidden;
+     overflow-y: auto;
+     background: linear-gradient(145deg, #fff, #f3f9fc);
+     border: 1px solid rgba(255, 255, 255, .9);
+     border-radius: 18px;
+     box-shadow: 0 28px 90px rgba(0, 22, 42, .42);
+}
+
+.app-shell.crew-open .setup-heading {
+     flex: 0 0 auto;
+     padding-bottom: 12px;
+     border-bottom: 1px solid #e4edf2;
+}
+
+.app-shell.crew-open .roster {
+     flex: 1 1 auto;
+     min-height: 90px;
+     max-height: none;
+     overflow-y: auto;
+}
+
+.app-shell.crew-open .setup-footer {
+     margin-top: auto;
+}
+
+.winner-overlay {
+     position: fixed;
+     z-index: 40;
+     inset: 0;
+     display: grid;
+     place-items: center;
+     overflow: hidden;
+     padding: 24px;
+     background:
+          radial-gradient(ellipse at 50% 46%, rgba(255, 238, 170, .42), transparent 34%),
+          radial-gradient(ellipse at 15% 50%, rgba(26, 160, 245, .44), transparent 48%),
+          radial-gradient(ellipse at 88% 40%, rgba(60, 101, 244, .45), transparent 48%),
+          linear-gradient(145deg, #071b57, #123f9a 48%, #071b57);
+     backdrop-filter: blur(7px);
+     animation: winner-screen-enter .45s ease both;
+}
+
+.winner-overlay::before {
+     position: absolute;
+     inset: -45%;
+     content: '';
+     pointer-events: none;
+     background: repeating-conic-gradient(from 7deg at 50% 50%,
+          rgba(255, 222, 125, .17) 0deg 2deg,
+          transparent 2deg 12deg);
+     mask-image: radial-gradient(ellipse, #000 4%, transparent 68%);
+     animation: winner-rays-turn 80s linear infinite;
+}
+
+.winner-overlay::after {
+     position: absolute;
+     inset: 0;
+     content: '';
+     pointer-events: none;
+     background:
+          radial-gradient(circle at 8% 17%, #fff8c7 0 2px, transparent 3px),
+          radial-gradient(circle at 88% 24%, #fff8c7 0 2px, transparent 3px),
+          radial-gradient(circle at 16% 78%, #fff8c7 0 2px, transparent 3px),
+          radial-gradient(circle at 91% 72%, #fff8c7 0 2px, transparent 3px),
+          radial-gradient(circle at 28% 42%, #fff8c7 0 1.5px, transparent 3px),
+          radial-gradient(circle at 77% 55%, #fff8c7 0 1.5px, transparent 3px);
+     animation: winner-twinkle 2.2s ease-in-out infinite alternate;
+}
+
+.winner-card {
+     position: relative;
+     z-index: 2;
+     width: min(900px, calc(100vw - 64px));
+     max-height: calc(100dvh - 64px);
+     min-height: 0;
+     padding: clamp(16px, 2.4vh, 26px) clamp(24px, 4vw, 52px) 16px;
+     display: flex;
+     flex-direction: column;
+     align-items: center;
+     overflow-x: hidden;
+     overflow-y: auto;
+     color: #15396b;
+     text-align: center;
+     background:
+          radial-gradient(ellipse at 50% 34%, rgba(255, 244, 202, .95), transparent 37%),
+          linear-gradient(155deg, #fff 4%, #fff8e9 56%, #f5fbff);
+     border: 4px solid #ffc83f;
+     border-radius: 30px;
+     box-shadow: 0 0 0 2px rgba(255, 255, 255, .8), 0 28px 100px rgba(0, 12, 48, .54), inset 0 0 36px rgba(255, 219, 118, .4);
+     scrollbar-color: #e3b544 transparent;
+     animation: winner-card-arrive .6s cubic-bezier(.15, .83, .3, 1.14) both;
+}
+
+.winner-brand {
+     flex: 0 0 auto;
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     gap: 12px;
+     color: #123b70;
+}
+
+.winner-brand img {
+     width: 60px;
+     height: 60px;
+     object-fit: contain;
+     border: 1px solid rgba(16, 95, 137, .1);
+     border-radius: 10px;
+     box-shadow: 0 5px 16px rgba(18, 74, 112, .12);
+}
+
+.winner-brand div {
+     display: grid;
+     gap: 5px;
+     text-align: left;
+}
+
+.winner-brand span {
+     color: #ce8b14;
+     font-size: 11px;
+     font-weight: 900;
+     letter-spacing: .15em;
+}
+
+.winner-brand strong {
+     color: #38536f;
+     font-size: 9px;
+     letter-spacing: .06em;
+}
+
+.winner-stage {
+     position: relative;
+     width: min(520px, 100%);
+     height: clamp(145px, 24vh, 215px);
+     flex: 0 0 auto;
+     display: grid;
+     place-items: center;
+}
+
+.winner-medal {
+     position: relative;
+     width: clamp(148px, 20vh, 198px);
+     height: clamp(148px, 20vh, 198px);
+     display: grid;
+     place-items: center;
+     overflow: visible;
+     background:
+          radial-gradient(circle, #fffdf6 0 48%, #ffe79c 49% 59%, #f4bc3e 60% 64%, #fff3cc 65% 70%, transparent 71%);
+     border: 0;
+     border-radius: 50%;
+     box-shadow: none;
+     animation: winner-medal-pulse 2.2s ease-in-out infinite;
+}
+
+.winner-orbit {
+     position: absolute;
+     inset: 8%;
+     border: 1px solid rgba(232, 174, 45, .55);
+     border-radius: 50%;
+     box-shadow: 0 0 25px rgba(255, 193, 57, .38);
+}
+
+.winner-character {
+     position: absolute;
+     z-index: 2;
+     width: clamp(132px, 18vh, 183px);
+     height: clamp(132px, 18vh, 183px);
+     object-fit: contain;
+     filter: drop-shadow(0 10px 6px rgba(88, 59, 21, .22));
+     animation: winner-character-float 1.8s ease-in-out infinite;
+}
+
+.winner-laurel {
+     position: absolute;
+     top: 24%;
+     color: #d79a2e;
+     font-family: Georgia, serif;
+     font-size: clamp(95px, 15vh, 145px);
+     line-height: 1;
+     text-shadow: 0 2px 0 #fff1bf;
+}
+
+.winner-laurel-left {
+     left: calc(50% - 190px);
+     transform: rotate(-42deg);
+}
+
+.winner-laurel-right {
+     right: calc(50% - 190px);
+     transform: scaleX(-1) rotate(-42deg);
+}
+
+.winner-sparkle {
+     position: absolute;
+     z-index: 3;
+     color: #ffbf30;
+     fill: rgba(255, 209, 79, .24);
+     animation: winner-sparkle 1.5s ease-in-out infinite alternate;
+}
+
+.winner-sparkle-left {
+     top: 26%;
+     left: 18%;
+}
+
+.winner-sparkle-right {
+     top: 35%;
+     right: 18%;
+     animation-delay: .6s;
+}
+
+.winner-ribbon {
+     position: relative;
+     z-index: 3;
+     width: min(680px, calc(100% + 45px));
+     flex: 0 0 auto;
+     margin: -4px 0 0;
+     padding: 11px 26px 13px;
+     color: #fff;
+     background: linear-gradient(100deg, #b80f28, #f33d37 48%, #b80f28);
+     border: 3px solid #ffdc72;
+     border-radius: 12px 12px 22px 22px;
+     box-shadow: 0 6px 0 #881126, 0 12px 22px rgba(101, 19, 36, .24);
+     clip-path: polygon(3% 0, 97% 0, 100% 78%, 92% 70%, 92% 100%, 8% 100%, 8% 70%, 0 78%);
+}
+
+.winner-kicker {
+     margin: 0 0 2px;
+     color: #ffe599;
+     font-size: 10px;
+     font-weight: 900;
+     letter-spacing: .2em;
+}
+
+.winner-card h3 {
+     margin: 0;
+     color: #fff9db;
+     font-size: clamp(21px, 3.2vh, 31px);
+     font-weight: 950;
+     line-height: 1.14;
+     text-shadow: 0 2px 0 rgba(101, 13, 30, .58);
+}
+
+.winner-nameplate {
+     width: min(390px, 90%);
+     flex: 0 0 auto;
+     margin: 16px 0 13px;
+     padding: 10px 22px 11px;
+     background: linear-gradient(180deg, #fff6cf, #f7d77d);
+     border: 3px solid #d99a2e;
+     border-radius: 22px;
+     box-shadow: 0 5px 0 #a96a19, inset 0 0 0 2px rgba(255, 255, 255, .8);
+}
+
+.winner-nameplate > span {
+     color: #405981;
+     font-size: 9px;
+     font-weight: 900;
+     letter-spacing: .17em;
+}
+
+.winner-nameplate > strong {
+     display: block;
+     color: #112e70;
+     font-size: clamp(40px, 7vh, 68px);
+     font-weight: 950;
+     line-height: .96;
+     letter-spacing: .04em;
+     text-shadow: 0 2px 0 rgba(255, 255, 255, .8);
+}
+
+.winner-name {
+     margin: 4px 0 0;
+     overflow-wrap: anywhere;
+     color: #173d79;
+     font-size: clamp(16px, 2.5vh, 22px);
+     font-weight: 850;
+}
+
+.winner-actions {
+     flex: 0 0 auto;
+     display: flex;
+     justify-content: center;
+     flex-wrap: wrap;
+     gap: 10px;
+}
+
+.winner-actions .button {
+     min-height: 38px;
+     padding-inline: 18px;
+     border-radius: 11px;
+     font-size: 10px;
+}
+
+.winner-remove {
+     min-height: 27px;
+     margin-top: 5px;
+     color: #73869e;
+     font-size: 9px;
+}
+
+@keyframes winner-screen-enter {
+     from { opacity: 0; }
+     to { opacity: 1; }
+}
+
+@keyframes winner-card-arrive {
+     from { opacity: 0; transform: translateY(24px) scale(.96); }
+     to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes winner-rays-turn {
+     to { transform: rotate(360deg); }
+}
+
+@keyframes winner-twinkle {
+     from { opacity: .46; }
+     to { opacity: 1; }
+}
+
+@keyframes winner-medal-pulse {
+     50% { filter: drop-shadow(0 0 17px rgba(255, 191, 55, .42)); transform: scale(1.035); }
+}
+
+@keyframes winner-character-float {
+     50% { transform: translateY(-8px) rotate(-2deg); }
+}
+
+@keyframes winner-sparkle {
+     from { opacity: .65; transform: scale(.8) rotate(-12deg); }
+     to { opacity: 1; transform: scale(1.15) rotate(12deg); }
+}
+
+.app-shell.settings-open::before {
+     position: fixed;
+     z-index: 20;
+     inset: 0;
+     content: '';
+     background: rgba(5, 25, 42, .62);
+     backdrop-filter: blur(7px);
+}
+
+.app-shell.settings-open .setup-panel {
+     position: fixed;
+     z-index: 21;
+     top: 50%;
+     left: 50%;
+     width: min(940px, calc(100vw - 32px));
+     height: min(780px, calc(100dvh - 32px));
+     max-height: calc(100dvh - 32px);
+     display: grid;
+     grid-template-columns: minmax(0, 1fr);
+     grid-template-rows: auto minmax(0, 1fr);
+     gap: 17px;
+     padding: 22px;
+     overflow: hidden;
+     background: linear-gradient(145deg, #fff, #f3f9fc);
+     border: 1px solid rgba(255, 255, 255, .9);
+     border-radius: 22px;
+     box-shadow: 0 28px 90px rgba(0, 22, 42, .42);
+     transform: translate(-50%, -50%);
+     animation: settings-modal-enter .2s ease both;
+}
+
+@keyframes settings-modal-enter {
+     from {
+          opacity: 0;
+          transform: translate(-50%, -48%) scale(.98);
+     }
+
+     to {
+          opacity: 1;
+          transform: translate(-50%, -50%) scale(1);
+     }
+}
+
+.app-shell.settings-open .setup-heading {
+     grid-column: 1 / -1;
+     padding-bottom: 14px;
+     border-bottom: 1px solid #e4edf2;
+}
+
+.app-shell.settings-open .setup-heading .section-label {
+     color: #1181a7;
+     font-size: 9px;
+}
+
+.app-shell.settings-open .setup-heading h2 {
+     margin-top: 4px;
+     font-size: 23px;
+}
+
+.app-shell .settings-body {
+     display: grid;
+     grid-template-columns: minmax(0, 1.15fr) minmax(290px, .85fr);
+     gap: 18px;
+     min-height: 0;
+}
+
+.app-shell .settings-roster,
+.app-shell .settings-options {
+     min-width: 0;
+     min-height: 0;
+     overflow-x: hidden;
+     overflow-y: auto;
+     scrollbar-color: #b7d5e2 transparent;
+     scrollbar-width: thin;
+}
+
+.app-shell .settings-roster {
+     display: flex;
+     flex-direction: column;
+     gap: 9px;
+}
+
+.app-shell .settings-section-title {
+     display: flex;
+     align-items: center;
+     justify-content: space-between;
+     color: #196b8b;
+     font-size: 10px;
+     font-weight: 900;
+     letter-spacing: .08em;
+}
+
+.app-shell .settings-section-title span {
+     color: #6a8796;
+     font-size: 10px;
+     letter-spacing: 0;
+}
+
+.app-shell.settings-open .quick-fill {
+     margin: 0;
+     padding: 7px 8px;
+     border-radius: 11px;
+}
+
+.app-shell.settings-open .quick-fill > span,
+.app-shell.settings-open .custom-fill label {
+     margin-right: 3px;
+     font-size: 8px;
+}
+
+.app-shell.settings-open .quick-fill button {
+     width: 31px;
+     height: 29px;
+     border-radius: 8px;
+     font-size: 10px;
+}
+
+.app-shell.settings-open .custom-fill {
+     margin: 0;
+     padding: 8px 9px;
+     border-radius: 10px;
+}
+
+.app-shell.settings-open .custom-fill input {
+     width: 58px;
+     height: 30px;
+}
+
+.app-shell.settings-open .custom-fill button {
+     min-height: 30px;
+     padding: 0 12px;
+     border-radius: 8px;
+}
+
+.app-shell.settings-open .roster {
+     flex: 1 1 auto;
+     min-height: 120px;
+     max-height: none;
+     margin: 0;
+     padding-right: 4px;
+     overflow-y: auto;
+}
+
+.app-shell.settings-open .racer-row {
+     min-height: 43px;
+     margin-bottom: 5px;
+     padding: 4px 7px;
+     border-radius: 10px;
+}
+
+.app-shell.settings-open .racer-fields {
+     grid-template-columns: minmax(0, 1fr) minmax(112px, .72fr);
+}
+
+.app-shell.settings-open .racer-name,
+.app-shell.settings-open .character-select {
+     height: 31px;
+}
+
+.app-shell.settings-open .roster-tools {
+     flex: 0 0 auto;
+     margin: 0;
+}
+
+.app-shell.settings-open .paste-names summary {
+     padding: 8px 10px;
+}
+
+.app-shell .settings-options {
+     display: flex;
+     flex-direction: column;
+     gap: 11px;
+     padding: 0 3px 3px 13px;
+     border-left: 1px solid #e3edf2;
+}
+
+.app-shell .settings-options .settings-divider,
+.app-shell .settings-options .race-config-heading {
+     display: none;
+}
+
+.app-shell .settings-options .duration-setting,
+.app-shell .settings-options .modal-speed-control,
+.app-shell .settings-options .seed-input,
+.app-shell .settings-options .modal-range {
+     margin: 0;
+}
+
+.app-shell.settings-open .setting-toggle {
+     min-height: 44px;
+     margin: 0;
+     padding: 7px 9px;
+     border-radius: 10px;
+}
+
+.app-shell.settings-open .setting-toggle small {
+     font-size: 9px;
+}
+
+.app-shell.settings-open .setup-footer {
+     margin-top: auto;
+     padding-top: 9px;
+}
+
+@media (max-width: 860px) {
+     .app-shell .leaderboard-panel {
+          top: 68px;
+          right: 10px;
+          bottom: 10px;
+          width: 224px;
+     }
+
+     .app-shell .settings-body {
+          grid-template-columns: minmax(0, 1fr) minmax(260px, .85fr);
+          gap: 12px;
+     }
+
+     .app-shell.crew-open .setup-panel {
+          top: 64px;
+          right: 10px;
+          bottom: 10px;
+          width: min(440px, calc(100vw - 20px));
+          padding: 14px;
+     }
+}
+
+@media (max-width: 640px) {
+     .app-shell > .topbar {
+          height: 56px;
+          padding: 0 10px;
+     }
+
+     .app-shell .brand {
+          gap: 6px;
+     }
+
+     .app-shell .brand-logo {
+          width: 44px;
+          height: 40px;
+     }
+
+     .app-shell .brand-copy strong {
+          font-size: 13px;
+     }
+
+     .app-shell .brand-copy small {
+          font-size: 6px;
+     }
+
+     .app-shell .topbar-actions {
+          gap: 5px;
+     }
+
+     .app-shell .topbar-actions .icon-button {
+          width: 34px;
+          height: 34px;
+     }
+
+     .app-shell .season-tag {
+          display: none;
+     }
+
+     .app-shell .leaderboard-panel {
+          top: auto;
+          right: 8px;
+          bottom: 8px;
+          left: 8px;
+          width: auto;
+          height: min(33dvh, 260px);
+          padding: 9px;
+          border-radius: 13px;
+     }
+
+     .app-shell .leaderboard-heading {
+          padding-bottom: 5px;
+     }
+
+     .app-shell .leaderboard-heading h2 {
+          font-size: 14px;
+     }
+
+     .app-shell .leaderboard-list {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          align-content: start;
+          gap: 3px;
+          margin-top: 4px;
+     }
+
+     .app-shell .leader-row {
+          min-height: 29px;
+          grid-template-columns: 20px minmax(0, 1fr) 23px;
+          gap: 4px;
+          padding: 2px 4px;
+     }
+
+     .app-shell .leader-avatar {
+          display: none;
+     }
+
+     .app-shell .leader-name {
+          font-size: 8px;
+     }
+
+     .app-shell .leader-state {
+          font-size: 6px;
+     }
+
+     .app-shell .arena-controls {
+          left: 8px;
+          bottom: calc(33dvh + 16px);
+     }
+
+     .app-shell.crew-open .setup-panel {
+          top: 62px;
+          right: 8px;
+          bottom: 8px;
+          width: calc(100vw - 16px);
+          padding: 12px;
+     }
+
+     .app-shell .main-controls .button {
+          min-height: 34px;
+          padding: 0 10px;
+          font-size: 9px;
+     }
+
+     .app-shell.settings-open .setup-panel {
+          width: calc(100vw - 16px);
+          height: calc(100dvh - 16px);
+          max-height: calc(100dvh - 16px);
+          grid-template-rows: auto minmax(0, 1fr);
+          gap: 10px;
+          padding: 14px;
+          border-radius: 17px;
+     }
+
+     .app-shell.settings-open .setup-heading {
+          padding-bottom: 9px;
+     }
+
+     .app-shell.settings-open .setup-heading h2 {
+          font-size: 19px;
+     }
+
+     .app-shell .settings-body {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: minmax(0, 1.1fr) minmax(0, .9fr);
+          gap: 10px;
+     }
+
+     .app-shell .settings-roster {
+          min-height: 0;
+     }
+
+     .app-shell.settings-open .roster {
+          min-height: 0;
+     }
+
+     .app-shell .settings-options {
+          padding: 10px 0 0;
+          border-top: 1px solid #e3edf2;
+          border-left: 0;
+     }
+
+     .app-shell.settings-open .racer-row {
+          min-height: 40px;
+     }
+
+     .app-shell.settings-open .racer-fields {
+          grid-template-columns: minmax(0, 1fr) minmax(100px, .65fr);
+     }
+}
+
+html,
+body,
+#root {
+     width: 100%;
+     height: 100%;
+}
+
+body {
+     overflow: hidden;
+     font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+     background: #0b4284;
+     font-kerning: normal;
+     text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+textarea,
+select {
+     font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+     letter-spacing: 0;
+}
+
+.app-shell {
+     position: relative;
+     width: 100%;
+     height: 100dvh;
+     min-height: 0;
+     overflow: hidden;
+     background:
+          radial-gradient(ellipse at 50% 20%, rgba(80, 207, 255, .36), transparent 55%),
+          linear-gradient(160deg, #1468ac 0%, #54c0e0 58%, #b4eaf2 100%);
+}
+
+.app-shell > .topbar {
+     position: absolute;
+     z-index: 5;
+     inset: 0 0 auto;
+     height: 64px;
+     padding: 0 24px;
+     background: linear-gradient(180deg, rgba(5, 37, 83, .91), rgba(7, 57, 112, .84));
+     border-bottom: 1px solid rgba(164, 236, 255, .44);
+     box-shadow: 0 5px 22px rgba(0, 31, 69, .2);
+}
+
+.app-shell .brand {
+     gap: 11px;
+     color: #fff;
+}
+
+.app-shell .brand-logo {
+     width: 48px;
+     height: 46px;
+     padding: 3px;
+     object-fit: contain;
+     background: #fff;
+     border: 1px solid rgba(255, 255, 255, .75);
+     border-radius: 9px;
+     box-shadow: 0 3px 12px rgba(0, 17, 47, .24);
+}
+
+.app-shell .brand-copy strong {
+     color: #fff;
+     font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+     font-size: 17px;
+     font-weight: 850;
+     letter-spacing: -.025em;
+     text-shadow: 0 2px 6px rgba(0, 26, 61, .34);
+}
+
+.app-shell .brand-copy small {
+     margin-top: 4px;
+     color: #c3ecff;
+     font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+     font-size: 8px;
+     font-weight: 800;
+     letter-spacing: .09em;
+}
+
+.app-shell .topbar-actions {
+     gap: 9px;
+}
+
+.app-shell .season-tag {
+     min-height: 34px;
+     padding: 0 13px;
+     color: #14517d;
+     background: linear-gradient(180deg, #fff5c8, #ffdb74);
+     box-shadow: 0 3px 10px rgba(0, 27, 62, .18);
+     font-size: 9px;
+     font-weight: 900;
+     letter-spacing: .045em;
+}
+
+.app-shell .topbar-actions .icon-button {
+     width: 39px;
+     height: 39px;
+     color: #fff;
+     background: rgba(8, 39, 78, .76);
+     border: 1px solid rgba(189, 235, 255, .36);
+     border-radius: 11px;
+     box-shadow: 0 3px 12px rgba(0, 26, 55, .18);
+}
+
+.app-shell .topbar-actions .icon-button:hover {
+     color: #fff3bd;
+     background: rgba(16, 79, 136, .95);
+}
+
+.app-shell > .page-content {
+     position: absolute;
+     inset: 0;
+     width: 100%;
+     height: 100%;
+     margin: 0;
+     padding: 0;
+     overflow: hidden;
+}
+
+.app-shell .page-heading,
+.app-shell .arena-heading,
+.app-shell .results-strip,
+.app-shell .page-footer {
+     display: none !important;
+}
+
+.app-shell .game-layout {
+     position: relative;
+     display: block;
+     width: 100%;
+     height: 100%;
+}
+
+.app-shell .arena-column,
+.app-shell .arena-panel {
+     position: absolute;
+     inset: 0;
+     display: block;
+     width: 100%;
+     height: 100%;
+     min-height: 0;
+     padding: 0;
+     overflow: hidden;
+     background: transparent;
+     border: 0;
+     border-radius: 0;
+     box-shadow: none;
+}
+
+.app-shell .track-frame {
+     position: absolute;
+     inset: 76px 0 0;
+     display: flex;
+     flex-direction: column;
+     width: 100%;
+     height: auto;
+     margin: 0;
+     padding: 0;
+     overflow: hidden;
+     background:
+          linear-gradient(180deg, rgba(24, 152, 202, .56), rgba(171, 230, 240, .54)),
+          #4cbbda;
+     border: 0;
+     border-radius: 0;
+}
+
+.app-shell .track-legend {
+     position: relative;
+     z-index: 3;
+     height: 34px;
+     flex: 0 0 34px;
+     padding: 0 18px;
+     color: #fff;
+     background: linear-gradient(90deg, rgba(8, 59, 113, .84), rgba(18, 115, 163, .78));
+     border-bottom: 1px solid rgba(198, 243, 255, .34);
+     font-size: 9px;
+     font-weight: 850;
+     letter-spacing: .065em;
+}
+
+.app-shell .legend-start {
+     width: 4px;
+     height: 15px;
+     background: #ffd44e;
+     box-shadow: 0 0 9px rgba(255, 219, 100, .75);
+}
+
+.app-shell .track-mode {
+     padding: 5px 10px;
+     color: #174b78;
+     background: #fff0b5;
+     border: 1px solid rgba(255, 255, 255, .72);
+     border-radius: 8px;
+     box-shadow: 0 2px 8px rgba(0, 33, 75, .2);
+     font-size: 8px;
+}
+
+.app-shell .track-scroll {
+     position: relative;
+     width: 100%;
+     min-width: 0;
+     min-height: 0;
+     flex: 1 1 auto;
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     padding: 0;
+     overflow: hidden;
+     overscroll-behavior: contain;
+}
+
+.app-shell .phaser-host {
+     width: 100%;
+     height: auto;
+     min-width: 0;
+     flex: 0 0 auto;
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     overflow: visible;
+     line-height: 0;
+}
+
+.app-shell .phaser-host canvas {
+     display: block;
+     width: min(100%, calc((100dvh - 132px) * 2.2581)) !important;
+     height: auto !important;
+     max-width: 100%;
+     max-height: calc(100dvh - 132px);
+     object-fit: contain;
+     image-rendering: auto;
+}
+
+.app-shell .track-footer {
+     position: relative;
+     z-index: 3;
+     min-height: 22px;
+     flex: 0 0 22px;
+     padding: 0 15px;
+     color: #e5f7ff;
+     background: rgba(7, 49, 91, .56);
+     font-size: 8px;
+     font-weight: 800;
+     letter-spacing: .035em;
+}
+
+.app-shell .track-dot {
+     background: #8af0ac;
+     box-shadow: 0 0 7px rgba(109, 255, 173, .75);
+}
+
+.app-shell .countdown-overlay {
+     inset: 0;
+     display: grid;
+     place-items: center;
+     background: rgba(4, 28, 66, .18);
+     backdrop-filter: blur(2px);
+}
+
+.app-shell .countdown-overlay span {
+     width: 112px;
+     height: 112px;
+     color: #10396e;
+     background: linear-gradient(150deg, #fffdf0, #ffd85d);
+     border: 4px solid #fff3bd;
+     box-shadow: 0 0 0 6px rgba(255, 210, 77, .35), 0 12px 30px rgba(0, 19, 53, .42);
+     font-size: 52px;
+     font-weight: 900;
+}
+
+.app-shell .countdown-overlay.is-go span {
+     width: auto;
+     min-width: 180px;
+     height: 88px;
+     padding: 0 22px;
+     color: #10396e;
+     font-size: 27px;
+}
+
+.app-shell .arena-controls {
+     position: absolute;
+     z-index: 6;
+     right: auto;
+     bottom: 17px;
+     left: 20px;
+     min-height: 0;
+     padding: 0;
+     gap: 18px;
+}
+
+.app-shell .main-controls {
+     gap: 7px;
+     padding: 6px;
+     background: rgba(4, 32, 71, .91);
+     border: 1px solid rgba(170, 229, 255, .4);
+     border-radius: 14px;
+     box-shadow: 0 8px 24px rgba(0, 23, 58, .36);
+     backdrop-filter: blur(8px);
+}
+
+.app-shell .main-controls .button {
+     min-height: 40px;
+     padding: 0 17px;
+     border: 0;
+     border-radius: 9px;
+     font-size: 10px;
+     font-weight: 850;
+     letter-spacing: .025em;
+}
+
+.app-shell .main-controls .start-button {
+     min-width: 172px;
+     background: linear-gradient(180deg, #ff6068, #e83c4e);
+     box-shadow: 0 3px 0 #af263c;
+}
+
+.app-shell .main-controls .button-outline {
+     color: #244b70;
+     background: linear-gradient(180deg, #fff, #dff4ff);
+     box-shadow: 0 3px 0 #b0d7e8;
+}
+
+.app-shell .speed-control {
+     width: 150px;
+     padding: 5px 10px 4px;
+     color: #fff;
+     background: rgba(5, 40, 77, .73);
+     border: 1px solid rgba(194, 237, 255, .36);
+     border-radius: 10px;
+     box-shadow: 0 4px 14px rgba(0, 31, 66, .2);
+}
+
+.app-shell .speed-control > span {
+     color: #e1f6ff;
+     font-size: 8px;
+}
+
+.app-shell .speed-control strong {
+     color: #ffe28a;
+     font-size: 10px;
+}
+
+.app-shell .speed-control input {
+     accent-color: #ffd34f;
+}
+
+.app-shell .setup-panel {
+     display: none;
+}
+
+.setup-heading-actions {
+     display: flex;
+     align-items: center;
+     gap: 8px;
+}
+
+.app-shell.crew-open::before {
+     position: fixed;
+     z-index: 20;
+     inset: 0;
+     content: '';
+     background: rgba(4, 19, 43, .64);
+     backdrop-filter: blur(6px);
+}
+
+.app-shell.crew-open .setup-panel {
+     position: fixed;
+     z-index: 21;
+     top: 78px;
+     right: 20px;
+     bottom: 18px;
+     width: min(460px, calc(100vw - 40px));
+     min-height: 0;
+     display: flex;
+     flex-direction: column;
+     gap: 12px;
+     padding: 20px;
+     overflow-x: hidden;
+     overflow-y: auto;
+     background: linear-gradient(145deg, #fff, #f1f8fd);
+     border: 1px solid rgba(255, 255, 255, .94);
+     border-radius: 19px;
+     box-shadow: 0 28px 90px rgba(0, 15, 41, .5);
+}
+
+.app-shell.crew-open .setup-heading {
+     flex: 0 0 auto;
+     padding-bottom: 13px;
+     border-bottom: 1px solid #e4edf2;
+}
+
+.app-shell.crew-open .roster {
+     flex: 1 1 auto;
+     min-height: 120px;
+     max-height: none;
+     overflow-y: auto;
+     scrollbar-color: #a7cfdf transparent;
+     scrollbar-width: thin;
+}
+
+.app-shell.crew-open .setup-footer {
+     margin-top: auto;
+}
+
+.game-load-error {
+     position: absolute;
+     z-index: 12;
+     top: 50%;
+     left: 50%;
+     width: min(380px, calc(100vw - 32px));
+     margin: 0;
+     padding: 16px 20px;
+     color: #8e2632;
+     background: #fff3f3;
+     border: 1px solid #ffc5c8;
+     border-radius: 12px;
+     box-shadow: 0 8px 24px rgba(0, 25, 45, .2);
+     font-size: 14px;
+     line-height: 1.6;
+     text-align: center;
+     transform: translate(-50%, -50%);
+}
+
+.winner-overlay {
+     z-index: 40;
+     padding: 22px;
+     overflow: hidden;
+     background:
+          radial-gradient(ellipse at 50% 46%, rgba(255, 232, 153, .52), transparent 35%),
+          radial-gradient(ellipse at 13% 48%, rgba(27, 161, 244, .45), transparent 48%),
+          radial-gradient(ellipse at 88% 40%, rgba(60, 101, 244, .46), transparent 48%),
+          linear-gradient(145deg, #06194f, #15499e 50%, #071b57);
+}
+
+.winner-card {
+     width: min(900px, calc(100vw - 64px));
+     max-height: calc(100dvh - 50px);
+     padding: clamp(14px, 2vh, 23px) clamp(22px, 4vw, 48px) 14px;
+     overflow-x: hidden;
+     overflow-y: auto;
+     scrollbar-width: thin;
+}
+
+.winner-nameplate > strong {
+     display: block;
+     color: #112e70;
+     font-size: clamp(40px, 7vh, 68px);
+     font-weight: 950;
+     line-height: .96;
+     letter-spacing: .04em;
+}
+
+@media (max-height: 680px) and (min-width: 861px) {
+     .app-shell .topbar {
+          height: 56px;
+     }
+
+     .app-shell .track-frame {
+          inset-block-start: 66px;
+     }
+
+     .app-shell .track-legend {
+          height: 30px;
+          flex-basis: 30px;
+     }
+
+     .app-shell .arena-controls {
+          bottom: 10px;
+     }
+}

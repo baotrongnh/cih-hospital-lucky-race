@@ -1,7 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Fredoka:wght@400;500;600;700&display=swap');
-
 :root {
-     font-family: 'DM Sans', 'Trebuchet MS', sans-serif;
+     font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
      color: #193550;
      background: #f3f8fc;
      font-synthesis: none;
@@ -19,7 +17,7 @@
      --yellow: #ffc94a;
      --line: #e4edf3;
      --soft: #f5f9fc;
-     --display: 'Fredoka', 'Trebuchet MS', sans-serif;
+     --display: 'Segoe UI', Tahoma, Arial, sans-serif;
 }
 
 * {
@@ -439,51 +437,6 @@ button:disabled {
      color: #7190a3;
 }
 
-.animation-preview-tools {
-     min-height: 34px;
-     padding: 3px 12px;
-     display: flex;
-     align-items: center;
-     justify-content: space-between;
-     gap: 8px;
-     background: rgba(255, 255, 255, .72);
-     border-bottom: 1px solid #e4eff4;
-}
-
-.animation-preview-tools>span {
-     color: #8ca2b0;
-     font-size: 8px;
-     font-weight: 800;
-}
-
-.animation-preview-switch {
-     padding: 2px;
-     display: flex;
-     align-items: center;
-     gap: 2px;
-     background: #edf4f7;
-     border-radius: 8px;
-}
-
-.animation-preview-switch button {
-     min-width: 46px;
-     height: 23px;
-     padding: 0 8px;
-     color: #8297a5;
-     background: transparent;
-     border: 0;
-     border-radius: 6px;
-     cursor: pointer;
-     font-size: 8px;
-     font-weight: 800;
-}
-
-.animation-preview-switch button.selected {
-     color: #287ba7;
-     background: #fff;
-     box-shadow: 0 1px 3px rgba(37, 76, 101, .12);
-}
-
 .track-scroll {
      position: relative;
      width: 100%;
@@ -566,88 +519,188 @@ button:disabled {
 }
 
 .winner-overlay {
-     position: absolute;
-     z-index: 5;
-     inset: 36px 0 26px;
+     position: fixed;
+     z-index: 20;
+     inset: 0;
      display: grid;
      place-items: center;
-     overflow: hidden;
-     background: rgba(28, 65, 84, .2);
+     overflow: auto;
+     padding: 22px;
+     background:
+          radial-gradient(ellipse at 50% 40%, rgba(255, 222, 130, .33), transparent 49%),
+          linear-gradient(135deg, rgba(10, 47, 105, .86), rgba(27, 105, 178, .9));
+     backdrop-filter: blur(7px);
 }
 
 .winner-card {
      position: relative;
      z-index: 2;
-     width: min(345px, calc(100% - 28px));
-     padding: 19px 23px 20px;
+     width: min(760px, calc(100vw - 44px));
+     min-height: 530px;
+     padding: 20px 34px 22px;
+     display: flex;
+     flex-direction: column;
+     align-items: center;
      text-align: center;
-     background: #fff;
-     border: 1px solid rgba(255, 255, 255, .75);
-     border-radius: 20px;
-     box-shadow: 0 17px 48px rgba(28, 69, 92, .24);
+     overflow: hidden;
+     color: #12366e;
+     background:
+          radial-gradient(ellipse at 50% 42%, #fff8df 0, #fff 47%, #fff5d5 100%);
+     border: 4px solid #ffd66c;
+     border-radius: 30px;
+     box-shadow: 0 22px 80px rgba(2, 26, 72, .46), inset 0 0 0 5px rgba(255, 255, 255, .8);
      animation: winner-arrive .45s cubic-bezier(.15, .83, .3, 1.14) both;
 }
 
-.winner-medal {
-     width: 50px;
-     height: 50px;
-     margin: -42px auto 9px;
+.winner-hospital {
+     margin: 0;
+     color: #24508b;
+     font-size: 11px;
+     font-weight: 900;
+     letter-spacing: .16em;
+}
+
+.winner-hero {
+     position: relative;
+     width: 100%;
+     height: 214px;
      display: grid;
      place-items: center;
-     color: #996f15;
-     background: #ffda70;
-     border: 4px solid white;
+}
+
+.winner-medal {
+     position: relative;
+     width: 195px;
+     height: 195px;
+     display: grid;
+     place-items: center;
+     color: #f3ac24;
+     background:
+          radial-gradient(circle, #fffdf5 0 42%, #ffecab 43% 58%, #e8a82f 59% 63%, #fff5cf 64% 69%, transparent 70%);
+     border: 0;
      border-radius: 50%;
-     box-shadow: 0 3px 0 #eab94c;
+     box-shadow: none;
+     animation: winner-glow 2.4s ease-in-out infinite;
+}
+
+.winner-character {
+     position: absolute;
+     z-index: 1;
+     bottom: 3px;
+     width: 154px;
+     height: 143px;
+     object-fit: contain;
+     image-rendering: auto;
+     filter: drop-shadow(0 7px 3px rgba(95, 62, 18, .16));
+}
+
+.winner-laurel {
+     position: absolute;
+     left: calc(50% - 190px);
+     top: 35px;
+     color: #d99725;
+     font-family: Georgia, serif;
+     font-size: 112px;
+     line-height: 1;
+     transform: rotate(-48deg);
+     text-shadow: 0 2px 0 #fff0b4;
+}
+
+.winner-laurel-right {
+     left: auto;
+     right: calc(50% - 190px);
+     transform: scaleX(-1) rotate(-48deg);
+}
+
+.winner-ribbon {
+     position: relative;
+     z-index: 2;
+     width: min(620px, calc(100% + 50px));
+     margin: -5px 0 0;
+     padding: 11px 22px 13px;
+     color: #fff7cd;
+     background: linear-gradient(180deg, #ff5751, #c90e25 70%, #9d1029);
+     border: 3px solid #ffd875;
+     border-radius: 14px 14px 22px 22px;
+     box-shadow: 0 7px 0 #8e1928, 0 13px 20px rgba(112, 31, 40, .22);
+     clip-path: polygon(4% 0, 96% 0, 100% 80%, 92% 70%, 92% 100%, 8% 100%, 8% 70%, 0 80%);
 }
 
 .winner-kicker {
-     margin: 0;
-     color: #e69b35;
-     font-size: 8px;
-     font-weight: 800;
+     margin: 0 0 2px;
+     color: #fff2aa;
+     font-size: 15px;
+     font-weight: 900;
+     letter-spacing: .12em;
 }
 
 .winner-card h3 {
-     margin: 4px 0;
+     margin: 0;
      font-family: var(--display);
-     font-size: 25px;
-     font-weight: 600;
+     font-size: clamp(24px, 4vw, 37px);
+     font-weight: 800;
+     line-height: 1.1;
+     text-shadow: 0 2px 0 rgba(123, 23, 28, .5);
+}
+
+.winner-nameplate {
+     width: min(390px, 90%);
+     margin: 17px 0 13px;
+     padding: 10px 24px 12px;
+     background: linear-gradient(180deg, #fff6cf, #f8d77f);
+     border: 3px solid #d99a2e;
+     border-radius: 22px;
+     box-shadow: 0 5px 0 #a96a19, inset 0 0 0 2px rgba(255, 255, 255, .8);
+}
+
+.winner-nameplate > span {
+     color: #345385;
+     font-size: 10px;
+     font-weight: 900;
+     letter-spacing: .18em;
 }
 
 .winner-name {
-     margin: 0 0 13px;
-     color: var(--red);
+     margin: 1px 0 0;
+     overflow-wrap: anywhere;
+     color: #123b81;
      font-family: var(--display);
-     font-size: 21px;
-     font-weight: 600;
+     font-size: clamp(25px, 4vw, 36px);
+     font-weight: 800;
 }
 
 .winner-actions {
      display: flex;
      justify-content: center;
-     gap: 8px;
+     flex-wrap: wrap;
+     gap: 12px;
+}
+
+.winner-actions .button {
+     min-height: 44px;
+     padding-inline: 20px;
+     font-size: 11px;
 }
 
 .winner-remove {
-     min-height: 28px;
-     margin-top: 7px;
-     padding: 0 8px;
+     min-height: 30px;
+     margin-top: 10px;
+     padding: 0 10px;
      display: inline-flex;
      align-items: center;
      justify-content: center;
      gap: 5px;
-     color: #a26d70;
+     color: #796579;
      background: transparent;
      border: 0;
      border-radius: 7px;
      cursor: pointer;
-     font-size: 8px;
+     font-size: 10px;
      font-weight: 700;
 }
 
 .winner-remove:hover {
-     color: #d34b57;
+     color: #bd2438;
      background: #fff1f1;
 }
 
@@ -1501,6 +1554,18 @@ input[type='range'] {
      }
 }
 
+@keyframes winner-glow {
+     0%, 100% {
+          transform: scale(1);
+          filter: drop-shadow(0 0 12px rgba(255, 202, 67, .32));
+     }
+
+     50% {
+          transform: scale(1.045);
+          filter: drop-shadow(0 0 27px rgba(255, 202, 67, .7));
+     }
+}
+
 @keyframes fade-in {
      from {
           opacity: 0;
@@ -1772,6 +1837,949 @@ input[type='range'] {
 
      .page-footer {
           font-size: 7px;
+     }
+}
+
+@media (min-width: 861px) {
+     .page-content {
+          width: 100%;
+     }
+}
+
+@media (max-width: 860px) {
+     body {
+          overflow: auto;
+     }
+
+     .app-shell {
+          height: auto;
+          min-height: 100dvh;
+          overflow: visible;
+     }
+
+     .page-content {
+          width: 100%;
+          height: auto;
+          min-height: calc(100dvh - 60px);
+          padding: 10px;
+     }
+
+     .game-layout {
+          height: auto;
+          grid-template-columns: minmax(0, 1fr);
+          gap: 10px;
+     }
+
+     .arena-column {
+          height: auto;
+     }
+
+     .arena-panel {
+          height: min(68dvh, 590px);
+          min-height: 420px;
+          padding: 11px;
+     }
+
+     .track-frame {
+          min-height: 0;
+     }
+
+     .track-scroll {
+          max-height: none;
+          overflow: hidden;
+     }
+
+     .phaser-host {
+          width: 100%;
+          min-width: 0;
+     }
+
+     .phaser-host canvas {
+          width: 100% !important;
+          max-height: 100%;
+     }
+
+     .leaderboard-panel {
+          height: auto;
+          min-height: 0;
+          padding: 13px;
+     }
+
+     .leaderboard-list {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          max-height: 35dvh;
+     }
+
+     .leader-row {
+          grid-template-columns: 27px 38px minmax(0, 1fr) 30px;
+          min-height: 52px;
+     }
+
+     .leader-avatar {
+          width: 36px;
+          height: 36px;
+     }
+
+     .leader-avatar img {
+          width: 44px;
+          height: 44px;
+     }
+
+     .leader-state {
+          display: block;
+     }
+}
+
+@media (max-width: 560px) {
+     .topbar {
+          height: 60px;
+          padding: 0 10px;
+     }
+
+     .brand {
+          gap: 7px;
+     }
+
+     .brand-logo {
+          width: 52px;
+          height: 48px;
+     }
+
+     .brand-copy strong {
+          font-size: 15px;
+     }
+
+     .brand-copy small {
+          font-size: 7px;
+     }
+
+     .topbar-actions {
+          gap: 5px;
+     }
+
+     .icon-button {
+          width: 34px;
+          height: 34px;
+     }
+
+     .page-content {
+          min-height: calc(100dvh - 60px);
+          padding: 8px;
+     }
+
+     .arena-panel {
+          height: min(64dvh, 500px);
+          min-height: 360px;
+          padding: 9px;
+     }
+
+     .arena-heading h2 {
+          font-size: 18px;
+     }
+
+     .arena-heading .section-label {
+          font-size: 7px;
+     }
+
+     .race-status {
+          padding: 6px 7px;
+          font-size: 7px;
+     }
+
+     .track-legend {
+          padding-inline: 8px;
+          font-size: 7px;
+     }
+
+     .track-mode {
+          padding: 4px 6px;
+     }
+
+     .track-footer {
+          padding-inline: 7px;
+          font-size: 7px;
+     }
+
+     .start-button {
+          min-width: 0;
+          flex: 1;
+          font-size: 9px;
+     }
+
+     .leaderboard-list {
+          grid-template-columns: 1fr;
+          max-height: 37dvh;
+     }
+
+     .leader-row {
+          grid-template-columns: 30px 42px minmax(0, 1fr) 34px;
+          min-height: 49px;
+     }
+
+     .leader-avatar {
+          width: 38px;
+          height: 38px;
+     }
+
+     .winner-overlay {
+          padding: 10px;
+     }
+
+     .winner-card {
+          width: min(460px, calc(100vw - 20px));
+          max-height: calc(100dvh - 20px);
+          padding: 14px 14px 16px;
+          overflow-y: auto;
+          border-radius: 22px;
+     }
+
+     .winner-brand {
+          font-size: 9px;
+     }
+
+     .winner-brand img {
+          width: 38px;
+          height: 38px;
+     }
+
+     .winner-hero {
+          height: 138px;
+     }
+
+     .winner-medal {
+          width: 128px;
+          height: 128px;
+     }
+
+     .winner-character {
+          width: 112px;
+          height: 108px;
+     }
+
+     .winner-ribbon {
+          padding: 10px 8px 12px;
+     }
+
+     .winner-kicker {
+          font-size: 10px;
+     }
+
+     .winner-card h3 {
+          font-size: clamp(20px, 6vw, 27px);
+     }
+
+     .winner-nameplate {
+          margin: 12px 0 14px;
+          padding: 8px 12px;
+     }
+
+     .winner-actions {
+          gap: 7px;
+     }
+
+     .winner-actions .button {
+          min-height: 38px;
+          padding-inline: 12px;
+          font-size: 9px;
+     }
+}
+@media (min-width: 861px) {
+     .page-content {
+          width: 100%;
+     }
+}
+
+@media (max-width: 860px) {
+     body {
+          overflow: auto;
+     }
+
+     .app-shell {
+          height: auto;
+          min-height: 100dvh;
+          overflow: visible;
+     }
+
+     .page-content {
+          width: 100%;
+          height: auto;
+          min-height: calc(100dvh - 60px);
+          padding: 9px;
+     }
+
+     .game-layout {
+          height: auto;
+          grid-template-columns: minmax(0, 1fr);
+          gap: 10px;
+     }
+
+     .arena-column {
+          height: auto;
+          order: 0;
+     }
+
+     .leaderboard-panel {
+          height: auto;
+          min-height: 0;
+          order: 1;
+          padding: 13px;
+     }
+
+     .arena-panel {
+          height: min(68dvh, 590px);
+          min-height: 400px;
+          padding: 10px;
+     }
+
+     .track-frame,
+     .track-scroll {
+          min-height: 0;
+          max-height: none;
+     }
+
+     .track-scroll {
+          overflow: hidden;
+     }
+
+     .phaser-host,
+     .phaser-host canvas {
+          width: 100% !important;
+          min-width: 0;
+     }
+
+     .leaderboard-list {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          max-height: 35dvh;
+     }
+
+     .leader-row {
+          min-height: 50px;
+          grid-template-columns: 27px 36px minmax(0, 1fr) 29px;
+     }
+
+     .leader-avatar {
+          width: 34px;
+          height: 34px;
+     }
+
+     .leader-avatar img {
+          width: 42px;
+          height: 42px;
+     }
+
+     .leader-state {
+          display: block;
+     }
+}
+
+@media (max-width: 560px) {
+     .topbar {
+          height: 60px;
+          padding: 0 10px;
+     }
+
+     .brand {
+          gap: 7px;
+     }
+
+     .brand-logo {
+          width: 50px;
+          height: 46px;
+     }
+
+     .brand-copy strong {
+          font-size: 14px;
+     }
+
+     .brand-copy small {
+          font-size: 7px;
+     }
+
+     .page-content {
+          width: 100%;
+          min-height: calc(100dvh - 60px);
+          padding: 8px;
+     }
+
+     .arena-panel {
+          height: min(64dvh, 500px);
+          min-height: 350px;
+          padding: 8px;
+     }
+
+     .arena-heading h2 {
+          font-size: 18px;
+     }
+
+     .arena-heading .section-label,
+     .race-status,
+     .track-legend {
+          font-size: 7px;
+     }
+
+     .track-legend {
+          padding-inline: 8px;
+     }
+
+     .track-footer {
+          padding-inline: 7px;
+          font-size: 7px;
+     }
+
+     .start-button {
+          min-width: 0;
+          flex: 1;
+          font-size: 9px;
+     }
+
+     .leaderboard-list {
+          grid-template-columns: 1fr;
+          max-height: 38dvh;
+     }
+
+     .leader-row {
+          grid-template-columns: 30px 40px minmax(0, 1fr) 32px;
+          min-height: 48px;
+     }
+
+     .winner-overlay {
+          padding: 10px;
+     }
+
+     .winner-card {
+          width: min(450px, calc(100vw - 20px));
+          max-height: calc(100dvh - 20px);
+          padding: 13px;
+          border-radius: 21px;
+     }
+
+     .winner-brand {
+          font-size: 8px;
+     }
+
+     .winner-brand img {
+          width: 36px;
+          height: 36px;
+     }
+
+     .winner-hero {
+          height: 132px;
+     }
+
+     .winner-medal {
+          width: 122px;
+          height: 122px;
+     }
+
+     .winner-character {
+          width: 106px;
+          height: 102px;
+     }
+
+     .winner-ribbon {
+          padding: 9px 7px 10px;
+     }
+
+     .winner-card h3 {
+          font-size: clamp(19px, 6vw, 26px);
+     }
+
+     .winner-nameplate {
+          margin: 11px 0 13px;
+          padding: 8px 11px;
+     }
+
+     .winner-actions {
+          gap: 6px;
+     }
+
+     .winner-actions .button {
+          min-height: 36px;
+          padding-inline: 10px;
+          font-size: 8px;
+     }
+}
+html,
+body,
+#root {
+     width: 100%;
+     height: 100%;
+}
+
+body {
+     overflow: hidden;
+     background: linear-gradient(145deg, #f7fbff, #eaf5fb);
+}
+
+.app-shell {
+     height: 100dvh;
+     min-height: 0;
+     overflow: hidden;
+}
+
+.topbar {
+     height: 68px;
+     padding: 0 clamp(14px, 3vw, 42px);
+}
+
+.brand-logo {
+     width: 65px;
+     height: 58px;
+     object-fit: contain;
+     background: white;
+     border-radius: 9px;
+}
+
+.brand-copy strong {
+     color: #12537b;
+     font-size: 19px;
+     font-weight: 800;
+}
+
+.brand-copy small {
+     color: #168db1;
+     font-size: 9px;
+     letter-spacing: .12em;
+}
+
+.page-content {
+     width: 100%;
+     height: calc(100dvh - 68px);
+     margin: 0;
+     padding: 14px clamp(12px, 2vw, 28px);
+}
+
+.page-heading,
+.page-footer {
+     display: none;
+}
+
+.game-layout {
+     height: 100%;
+     grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
+     align-items: stretch;
+     gap: 14px;
+}
+
+.arena-column {
+     height: 100%;
+     min-height: 0;
+     display: block;
+}
+
+.arena-panel {
+     height: 100%;
+     min-height: 0;
+     display: flex;
+     flex-direction: column;
+     padding: 12px 14px 9px;
+}
+
+.track-frame {
+     flex: 1 1 auto;
+     min-height: 0;
+     display: flex;
+     flex-direction: column;
+     margin-top: 9px;
+     padding: 0;
+}
+
+.track-legend {
+     height: 31px;
+     flex: 0 0 31px;
+}
+
+.track-scroll {
+     width: 100%;
+     max-height: none;
+     min-height: 0;
+     flex: 1 1 auto;
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     overflow: hidden;
+}
+
+.phaser-host {
+     width: 100%;
+     min-width: 0;
+}
+
+.phaser-host canvas {
+     width: 100% !important;
+     height: auto !important;
+     max-height: 100%;
+     object-fit: contain;
+}
+
+.track-footer {
+     min-height: 22px;
+     flex: 0 0 22px;
+}
+
+.arena-controls {
+     min-height: 48px;
+     flex: 0 0 48px;
+     padding-top: 7px;
+}
+
+.leaderboard-panel {
+     height: 100%;
+     min-height: 0;
+     padding: 15px 13px 10px;
+}
+
+.leaderboard-list {
+     gap: 6px;
+     margin: 9px -3px;
+}
+
+.leader-row {
+     min-height: clamp(46px, 7vh, 60px);
+     grid-template-columns: 29px 40px minmax(0, 1fr) 32px;
+     gap: 7px;
+     padding: 4px 6px;
+}
+
+.leader-avatar {
+     width: 38px;
+     height: 38px;
+}
+
+.leader-avatar img {
+     width: 46px;
+     height: 46px;
+}
+
+.winner-overlay {
+     padding: 18px;
+     background: radial-gradient(ellipse at 50% 34%, rgba(77, 201, 237, .2), transparent 46%), rgba(6, 28, 57, .76);
+}
+
+.winner-card {
+     width: min(520px, calc(100vw - 32px));
+     min-height: 0;
+     max-height: calc(100dvh - 32px);
+     padding: 17px 26px 20px;
+     overflow-y: auto;
+     color: #123b5b;
+     background: linear-gradient(150deg, #fff, #f5fbff);
+     border: 1px solid rgba(255, 255, 255, .8);
+     border-radius: 25px;
+     box-shadow: 0 28px 90px rgba(4, 25, 55, .4), 0 0 0 1px rgba(82, 196, 224, .28);
+}
+
+.winner-brand {
+     display: flex;
+     align-items: center;
+     gap: 9px;
+     color: #14799f;
+     font-size: 10px;
+     font-weight: 800;
+     letter-spacing: .1em;
+}
+
+.winner-brand img {
+     width: 42px;
+     height: 42px;
+     object-fit: contain;
+     border-radius: 8px;
+}
+
+.winner-hero {
+     height: 152px;
+     margin-top: 3px;
+}
+
+.winner-medal {
+     width: 140px;
+     height: 140px;
+     background: radial-gradient(circle, #fff 0 52%, #e8faff 53% 67%, #65cbe2 68% 71%, transparent 72%);
+}
+
+.winner-character {
+     bottom: 7px;
+     width: 124px;
+     height: 120px;
+     filter: drop-shadow(0 8px 8px rgba(24, 91, 128, .18));
+}
+
+.winner-ribbon {
+     width: 100%;
+     margin: 0;
+     padding: 12px 14px 13px;
+     background: linear-gradient(105deg, #0879aa, #13a5bf);
+     border: 0;
+     border-radius: 15px;
+     box-shadow: 0 8px 18px rgba(9, 111, 152, .2);
+     clip-path: none;
+}
+
+.winner-kicker {
+     color: #bff5ff;
+     font-size: 11px;
+}
+
+.winner-card h3 {
+     font-size: clamp(23px, 4vw, 31px);
+     text-shadow: none;
+}
+
+.winner-nameplate {
+     width: min(360px, 94%);
+     margin: 14px 0 16px;
+     padding: 10px 18px 11px;
+     background: #f0f8fc;
+     border: 1px solid #d5eaf2;
+     border-radius: 15px;
+     box-shadow: inset 0 0 0 1px #fff;
+}
+
+.winner-nameplate > span {
+     color: #5c8297;
+     font-size: 9px;
+}
+
+.winner-name {
+     margin-top: 2px;
+     color: #135c83;
+     font-size: clamp(23px, 4vw, 30px);
+}
+
+.winner-actions {
+     gap: 8px;
+}
+
+.winner-actions .button {
+     min-height: 40px;
+     border-radius: 11px;
+     font-size: 10px;
+}
+
+@media (max-height: 760px) and (min-width: 861px) {
+     .topbar {
+          height: 58px;
+     }
+
+     .brand-logo {
+          width: 55px;
+          height: 49px;
+     }
+
+     .page-content {
+          height: calc(100dvh - 58px);
+          padding-top: 8px;
+          padding-bottom: 8px;
+     }
+}
+
+@media (max-width: 860px) {
+     body {
+          overflow: auto;
+     }
+
+     .app-shell {
+          height: auto;
+          min-height: 100dvh;
+          overflow: visible;
+     }
+
+     .page-content {
+          width: 100%;
+          height: auto;
+          min-height: calc(100dvh - 60px);
+          padding: 9px;
+     }
+
+     .game-layout {
+          height: auto;
+          grid-template-columns: minmax(0, 1fr);
+          gap: 10px;
+     }
+
+     .arena-column {
+          height: auto;
+     }
+
+     .arena-panel {
+          height: min(68dvh, 590px);
+          min-height: 400px;
+          padding: 10px;
+     }
+
+     .track-frame {
+          min-height: 0;
+     }
+
+     .track-scroll {
+          max-height: none;
+          overflow: hidden;
+     }
+
+     .phaser-host,
+     .phaser-host canvas {
+          width: 100% !important;
+          min-width: 0;
+     }
+
+     .leaderboard-panel {
+          height: auto;
+          min-height: 0;
+          padding: 13px;
+     }
+
+     .leaderboard-list {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          max-height: 35dvh;
+     }
+
+     .leader-row {
+          min-height: 50px;
+          grid-template-columns: 27px 36px minmax(0, 1fr) 29px;
+     }
+
+     .leader-avatar {
+          width: 34px;
+          height: 34px;
+     }
+
+     .leader-avatar img {
+          width: 42px;
+          height: 42px;
+     }
+
+     .leader-state {
+          display: block;
+     }
+}
+
+@media (max-width: 560px) {
+     .topbar {
+          height: 60px;
+          padding: 0 10px;
+     }
+
+     .brand {
+          gap: 7px;
+     }
+
+     .brand-logo {
+          width: 50px;
+          height: 46px;
+     }
+
+     .brand-copy strong {
+          font-size: 14px;
+     }
+
+     .brand-copy small {
+          font-size: 7px;
+     }
+
+     .page-content {
+          min-height: calc(100dvh - 60px);
+          padding: 8px;
+     }
+
+     .arena-panel {
+          height: min(64dvh, 500px);
+          min-height: 350px;
+          padding: 8px;
+     }
+
+     .arena-heading h2 {
+          font-size: 18px;
+     }
+
+     .arena-heading .section-label {
+          font-size: 7px;
+     }
+
+     .race-status,
+     .track-legend {
+          font-size: 7px;
+     }
+
+     .track-legend {
+          padding-inline: 8px;
+     }
+
+     .track-footer {
+          padding-inline: 7px;
+          font-size: 7px;
+     }
+
+     .start-button {
+          min-width: 0;
+          flex: 1;
+          font-size: 9px;
+     }
+
+     .leaderboard-list {
+          grid-template-columns: 1fr;
+          max-height: 38dvh;
+     }
+
+     .leader-row {
+          grid-template-columns: 30px 40px minmax(0, 1fr) 32px;
+          min-height: 48px;
+     }
+
+     .winner-overlay {
+          padding: 10px;
+     }
+
+     .winner-card {
+          width: min(450px, calc(100vw - 20px));
+          max-height: calc(100dvh - 20px);
+          padding: 13px;
+          border-radius: 21px;
+     }
+
+     .winner-brand {
+          font-size: 8px;
+     }
+
+     .winner-brand img {
+          width: 36px;
+          height: 36px;
+     }
+
+     .winner-hero {
+          height: 132px;
+     }
+
+     .winner-medal {
+          width: 122px;
+          height: 122px;
+     }
+
+     .winner-character {
+          width: 106px;
+          height: 102px;
+     }
+
+     .winner-ribbon {
+          padding: 9px 7px 10px;
+     }
+
+     .winner-card h3 {
+          font-size: clamp(19px, 6vw, 26px);
+     }
+
+     .winner-nameplate {
+          margin: 11px 0 13px;
+          padding: 8px 11px;
+     }
+
+     .winner-actions {
+          gap: 6px;
+     }
+
+     .winner-actions .button {
+          min-height: 36px;
+          padding-inline: 10px;
+          font-size: 8px;
      }
 }
 
@@ -2099,6 +3107,399 @@ input[type='range'] {
      margin-bottom: 2px;
 }
 
+html,
+body,
+#root {
+     width: 100%;
+     height: 100%;
+}
+
+body {
+     overflow: hidden;
+     background:
+          radial-gradient(ellipse at 12% 4%, rgba(103, 207, 240, .17), transparent 34%),
+          linear-gradient(145deg, #f7fbff, #eaf5fb);
+}
+
+.app-shell {
+     height: 100dvh;
+     min-height: 0;
+     overflow: hidden;
+}
+
+.topbar {
+     position: relative;
+     z-index: 1;
+     height: 68px;
+     padding: 0 clamp(14px, 3vw, 42px);
+     background: rgba(255, 255, 255, .96);
+     box-shadow: 0 4px 20px rgba(29, 86, 122, .06);
+}
+
+.brand {
+     gap: 12px;
+}
+
+.brand-logo {
+     width: 65px;
+     height: 58px;
+     object-fit: contain;
+     background: white;
+     border-radius: 9px;
+}
+
+.brand-copy strong {
+     color: #12537b;
+     font-family: var(--display);
+     font-size: 19px;
+     font-weight: 800;
+}
+
+.brand-copy small {
+     color: #168db1;
+     font-size: 9px;
+     letter-spacing: .12em;
+}
+
+.topbar-actions {
+     gap: 8px;
+}
+
+.page-content {
+     width: 100%;
+     height: calc(100dvh - 68px);
+     margin: 0;
+     padding: 14px clamp(12px, 2vw, 28px);
+}
+
+.page-heading,
+.page-footer {
+     display: none;
+}
+
+.game-layout {
+     height: 100%;
+     grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
+     align-items: stretch;
+     gap: 14px;
+}
+
+.arena-column {
+     height: 100%;
+     min-height: 0;
+     display: block;
+}
+
+.arena-panel {
+     height: 100%;
+     min-height: 0;
+     display: flex;
+     flex-direction: column;
+     padding: 14px 16px 10px;
+     border: 1px solid rgba(37, 105, 145, .13);
+     background: rgba(255, 255, 255, .96);
+}
+
+.arena-heading {
+     flex: 0 0 auto;
+}
+
+.arena-heading .section-label {
+     font-size: 9px;
+     color: #1687ad;
+}
+
+.arena-heading h2 {
+     font-size: 21px;
+}
+
+.track-frame {
+     flex: 1 1 auto;
+     min-height: 0;
+     display: flex;
+     flex-direction: column;
+     margin-top: 10px;
+     padding: 0;
+     background: #e7f8ff;
+     border-color: #ccebf6;
+}
+
+.track-legend {
+     height: 32px;
+     flex: 0 0 32px;
+     color: #4b7f99;
+     font-size: 9px;
+}
+
+.track-scroll {
+     width: 100%;
+     max-height: none;
+     min-height: 0;
+     flex: 1 1 auto;
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     overflow: hidden;
+}
+
+.phaser-host {
+     width: 100%;
+     min-width: 0;
+}
+
+.phaser-host canvas {
+     width: 100% !important;
+     height: auto !important;
+     max-height: 100%;
+     object-fit: contain;
+}
+
+.track-footer {
+     min-height: 23px;
+     flex: 0 0 23px;
+     padding: 0 12px;
+     font-size: 8px;
+}
+
+.arena-controls {
+     min-height: 51px;
+     flex: 0 0 51px;
+     padding-top: 8px;
+}
+
+.start-button {
+     min-width: 160px;
+     min-height: 40px;
+}
+
+.button-outline {
+     min-height: 40px;
+}
+
+.leaderboard-panel {
+     height: 100%;
+     min-height: 0;
+     padding: 17px 14px 12px;
+     background:
+          radial-gradient(ellipse at 100% 0, rgba(28, 189, 215, .28), transparent 35%),
+          linear-gradient(155deg, #174d75, #102d4b 78%);
+     border: 1px solid rgba(57, 183, 220, .2);
+     border-radius: 20px;
+     box-shadow: 0 14px 38px rgba(24, 76, 110, .17);
+}
+
+.leaderboard-heading {
+     flex: 0 0 auto;
+     padding-bottom: 12px;
+}
+
+.leaderboard-heading h2 {
+     margin-top: 4px;
+     font-size: 21px;
+}
+
+.leaderboard-live {
+     font-size: 9px;
+}
+
+.leaderboard-list {
+     gap: 6px;
+     margin: 10px -3px;
+     padding: 0 3px;
+}
+
+.leader-row {
+     min-height: clamp(48px, 7.3vh, 64px);
+     grid-template-columns: 30px 42px minmax(0, 1fr) 32px;
+     gap: 7px;
+     padding: 5px 7px;
+     border-radius: 12px;
+}
+
+.leader-avatar {
+     width: 40px;
+     height: 40px;
+     border-radius: 12px;
+}
+
+.leader-avatar img {
+     width: 49px;
+     height: 49px;
+}
+
+.leader-name {
+     font-size: 12px;
+}
+
+.leader-state {
+     font-size: 8px;
+}
+
+.leaderboard-footer {
+     flex: 0 0 auto;
+     padding-top: 9px;
+     font-size: 8px;
+}
+
+.setup-panel {
+     display: none;
+}
+
+.winner-overlay {
+     padding: 18px;
+     background:
+          radial-gradient(ellipse at 50% 34%, rgba(77, 201, 237, .22), transparent 46%),
+          rgba(6, 28, 57, .74);
+     backdrop-filter: blur(9px);
+}
+
+.winner-card {
+     width: min(520px, calc(100vw - 32px));
+     min-height: 0;
+     padding: 19px 28px 23px;
+     color: #123b5b;
+     background: linear-gradient(150deg, #fff, #f5fbff);
+     border: 1px solid rgba(255, 255, 255, .8);
+     border-radius: 28px;
+     box-shadow: 0 28px 90px rgba(4, 25, 55, .4), 0 0 0 1px rgba(82, 196, 224, .28);
+}
+
+.winner-brand {
+     display: flex;
+     align-items: center;
+     gap: 10px;
+     color: #14799f;
+     font-size: 11px;
+     font-weight: 800;
+     letter-spacing: .1em;
+}
+
+.winner-brand img {
+     width: 45px;
+     height: 45px;
+     object-fit: contain;
+     border-radius: 8px;
+}
+
+.winner-hero {
+     height: 164px;
+     margin-top: 4px;
+}
+
+.winner-medal {
+     width: 150px;
+     height: 150px;
+     background: radial-gradient(circle, #fff 0 52%, #e8faff 53% 67%, #65cbe2 68% 71%, transparent 72%);
+     animation: winner-glow 2.4s ease-in-out infinite;
+}
+
+.winner-character {
+     bottom: 8px;
+     width: 132px;
+     height: 128px;
+     filter: drop-shadow(0 8px 8px rgba(24, 91, 128, .18));
+}
+
+.winner-ribbon {
+     width: 100%;
+     margin: 0;
+     padding: 13px 15px 15px;
+     color: #fff;
+     background: linear-gradient(105deg, #0879aa, #13a5bf);
+     border: 0;
+     border-radius: 16px;
+     box-shadow: 0 8px 18px rgba(9, 111, 152, .2);
+     clip-path: none;
+}
+
+.winner-kicker {
+     color: #bff5ff;
+     font-size: 12px;
+     letter-spacing: .15em;
+}
+
+.winner-card h3 {
+     font-size: clamp(24px, 4vw, 32px);
+     text-shadow: none;
+}
+
+.winner-nameplate {
+     width: min(360px, 94%);
+     margin: 16px 0 18px;
+     padding: 11px 18px 13px;
+     background: #f0f8fc;
+     border: 1px solid #d5eaf2;
+     border-radius: 16px;
+     box-shadow: inset 0 0 0 1px #fff;
+}
+
+.winner-nameplate > span {
+     color: #5c8297;
+     font-size: 9px;
+     letter-spacing: .14em;
+}
+
+.winner-name {
+     margin-top: 3px;
+     color: #135c83;
+     font-size: clamp(24px, 4vw, 31px);
+}
+
+.winner-actions {
+     gap: 9px;
+}
+
+.winner-actions .button {
+     min-height: 42px;
+     border-radius: 12px;
+     font-size: 10px;
+}
+
+.winner-confetti {
+     opacity: .7;
+}
+
+@media (max-height: 760px) and (min-width: 861px) {
+     .topbar {
+          height: 58px;
+     }
+
+     .brand-logo {
+          width: 56px;
+          height: 50px;
+     }
+
+     .page-content {
+          height: calc(100dvh - 58px);
+          padding-top: 9px;
+          padding-bottom: 9px;
+     }
+
+     .arena-panel {
+          padding-top: 10px;
+          padding-bottom: 8px;
+     }
+
+     .leaderboard-panel {
+          padding-top: 12px;
+          padding-bottom: 8px;
+     }
+
+     .leader-row {
+          min-height: 46px;
+     }
+
+     .leader-avatar {
+          width: 36px;
+          height: 36px;
+     }
+
+     .leader-avatar img {
+          width: 44px;
+          height: 44px;
+     }
+}
+
 @media (max-width: 1120px) {
      .page-content {
           width: min(100% - 32px, 1000px);
@@ -2138,7 +3539,9 @@ input[type='range'] {
 
 @media (max-width: 560px) {
      .page-content {
-          width: calc(100% - 18px);
+          width: 100%;
+          height: calc(100dvh - 68px);
+          min-height: 0;
      }
 
      .page-heading {
@@ -2171,5 +3574,75 @@ input[type='range'] {
 
      .settings-open .setup-panel {
           padding: 17px 15px;
+     }
+
+     .winner-overlay {
+          padding: 10px;
+     }
+
+     .winner-card {
+          width: min(520px, calc(100vw - 20px));
+          min-height: 0;
+          max-height: calc(100vh - 20px);
+          padding: 14px 14px 16px;
+          overflow-y: auto;
+          border-width: 3px;
+          border-radius: 22px;
+     }
+
+     .winner-hospital {
+          font-size: 8px;
+     }
+
+     .winner-hero {
+          height: 156px;
+     }
+
+     .winner-medal {
+          width: 145px;
+          height: 145px;
+     }
+
+     .winner-character {
+          width: 116px;
+          height: 108px;
+     }
+
+     .winner-laurel {
+          left: calc(50% - 143px);
+          top: 27px;
+          font-size: 82px;
+     }
+
+     .winner-laurel-right {
+          right: calc(50% - 143px);
+     }
+
+     .winner-ribbon {
+          width: calc(100% + 22px);
+          padding: 9px 13px 11px;
+     }
+
+     .winner-kicker {
+          font-size: 11px;
+     }
+
+     .winner-card h3 {
+          font-size: clamp(20px, 6vw, 29px);
+     }
+
+     .winner-nameplate {
+          margin: 14px 0 11px;
+          padding: 8px 14px 10px;
+     }
+
+     .winner-actions {
+          gap: 7px;
+     }
+
+     .winner-actions .button {
+          min-height: 38px;
+          padding-inline: 12px;
+          font-size: 9px;
      }
 }

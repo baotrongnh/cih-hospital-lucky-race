@@ -1,8 +1,7 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
-import Phaser from 'phaser'
-import type { CharacterAnimationState, Racer } from '../types'
-import type { RaceCallbacks, StartRaceOptions } from './RaceScene'
-import { RaceScene } from './RaceScene'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import type Phaser from 'phaser'
+import type { Racer } from '../types'
+import type { RaceCallbacks, RaceScene, StartRaceOptions } from './RaceScene'
 
 export interface RaceCanvasHandle {
      startRace: (options: StartRaceOptions) => void
@@ -10,7 +9,6 @@ export interface RaceCanvasHandle {
      resetRace: () => void
      setRacers: (racers: Racer[]) => void
      setSpeed: (speed: number) => void
-     previewAnimation: (state: CharacterAnimationState) => void
 }
 
 interface RaceCanvasProps {
@@ -27,6 +25,7 @@ const RaceCanvas = forwardRef<RaceCanvasHandle, RaceCanvasProps>(function RaceCa
 ) {
      const hostRef = useRef<HTMLDivElement>(null)
      const sceneRef = useRef<RaceScene | null>(null)
+     const [loadError, setLoadError] = useState(false)
      const callbacksRef = useRef(callbacks)
      const racersRef = useRef(racers)
      const displayOptionsRef = useRef({ showNames, showNumbers })
@@ -40,7 +39,6 @@ const RaceCanvas = forwardRef<RaceCanvasHandle, RaceCanvasProps>(function RaceCa
           resetRace: () => sceneRef.current?.resetRace(),
           setRacers: (nextRacers) => sceneRef.current?.setRacers(nextRacers),
           setSpeed: (speed) => sceneRef.current?.setSpeed(speed),
-          previewAnimation: (state) => sceneRef.current?.previewAnimation(state),
      }), [])
 
      useEffect(() => {
@@ -48,41 +46,54 @@ const RaceCanvas = forwardRef<RaceCanvasHandle, RaceCanvasProps>(function RaceCa
           if (!host) return
           let disposed = false
           let game: Phaser.Game | null = null
-          const initializationTimer = window.setTimeout(() => {
-               if (disposed) return
-               const scene = new RaceScene((readyScene) => {
+          const refreshLayout = () => sceneRef.current?.refreshLayout()
+          window.addEventListener('resize', refreshLayout)
+          const initializeGame = async () => {
+               try {
+                    const [{ default: Phaser }, { RaceScene, RACE_SCENE_HEIGHT, RACE_SCENE_WIDTH }] = await Promise.all([
+                         import('phaser'),
+                         import('./RaceScene'),
+                    ])
                     if (disposed) return
-                    sceneRef.current = readyScene
-                    sceneRef.current.setCallbacks({
-                         onPhaseChange: (phase) => callbacksRef.current.onPhaseChange(phase),
-                         onCountdown: (label) => callbacksRef.current.onCountdown(label),
-                         onStandings: (standings) => callbacksRef.current.onStandings(standings),
-                         onWinner: (results, seed) => callbacksRef.current.onWinner(results, seed),
-                         onSeed: (seed) => callbacksRef.current.onSeed(seed),
+                    const scene = new RaceScene((readyScene) => {
+                         if (disposed) return
+                         sceneRef.current = readyScene
+                         sceneRef.current.setCallbacks({
+                              onPhaseChange: (phase) => callbacksRef.current.onPhaseChange(phase),
+                              onCountdown: (label) => callbacksRef.current.onCountdown(label),
+                              onWinner: (results, seed) => callbacksRef.current.onWinner(results, seed),
+                              onSeed: (seed) => callbacksRef.current.onSeed(seed),
+                         })
+                         sceneRef.current.setRacers(racersRef.current)
+                         sceneRef.current.setDisplayOptions(
+                              displayOptionsRef.current.showNames,
+                              displayOptionsRef.current.showNumbers,
+                         )
+                         onReady(true)
                     })
-                    sceneRef.current.setRacers(racersRef.current)
-                    sceneRef.current.setDisplayOptions(
-                         displayOptionsRef.current.showNames,
-                         displayOptionsRef.current.showNumbers,
-                    )
-                    onReady(true)
-               })
-               game = new Phaser.Game({
-                    type: Phaser.AUTO,
-                    width: 1200,
-                    height: 560,
-                    parent: host,
-                    backgroundColor: '#eaf8ff',
-                    transparent: false,
-                    render: { antialias: true, roundPixels: false },
-                    scale: { mode: Phaser.Scale.NONE, width: 1200, height: 560 },
-                    scene: [scene],
-               })
-          })
+                    game = new Phaser.Game({
+                         type: Phaser.AUTO,
+                         width: RACE_SCENE_WIDTH,
+                         height: RACE_SCENE_HEIGHT,
+                         parent: host,
+                         backgroundColor: '#eaf8ff',
+                         transparent: false,
+                         render: { antialias: true, roundPixels: false },
+                         scale: { mode: Phaser.Scale.NONE, width: RACE_SCENE_WIDTH, height: RACE_SCENE_HEIGHT },
+                         scene: [scene],
+                    })
+               } catch (error) {
+                    if (disposed) return
+                    console.error('Failed to initialize the race game.', error)
+                    setLoadError(true)
+                    onReady(false)
+               }
+          }
+          void initializeGame()
 
           return () => {
                disposed = true
-               window.clearTimeout(initializationTimer)
+               window.removeEventListener('resize', refreshLayout)
                sceneRef.current = null
                game?.destroy(true)
                host.replaceChildren()
@@ -98,7 +109,11 @@ const RaceCanvas = forwardRef<RaceCanvasHandle, RaceCanvasProps>(function RaceCa
           sceneRef.current?.setDisplayOptions(showNames, showNumbers)
      }, [showNames, showNumbers])
 
-     return <div ref={hostRef} className="phaser-host" aria-label="Hospital race track" />
+     return (
+          <div ref={hostRef} className="phaser-host" aria-label="Đường đua bệnh viện">
+               {loadError && <p className="game-load-error" role="alert">Không tải được đường đua. Hãy tải lại trang để thử lại.</p>}
+          </div>
+     )
 })
 
 export default RaceCanvas

@@ -8,7 +8,7 @@ const getFrames = (state: 'idle' | 'run' | 'win', count: number) =>
 export const CHARACTERS: CharacterConfig[] = [
      {
           id: 'ambulance',
-          name: 'Ambulance',
+          name: 'Xe cứu thương',
           imagePath: '/assets/characters/ambulance/idle/idle_01.png',
           animations: {
                idle: { frames: getFrames('idle', 3), frameRate: 4, loop: true },
@@ -16,7 +16,7 @@ export const CHARACTERS: CharacterConfig[] = [
                win: { frames: getFrames('win', 6), frameRate: 7, loop: true },
           },
           raceSize: 112,
-          description: 'Cheerful Chibi Ambulance Mascot',
+          description: 'Nhân vật xe cứu thương hoạt hình',
           accent: 0xf44354,
      },
 ]

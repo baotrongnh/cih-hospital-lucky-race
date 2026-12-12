@@ -24,7 +24,10 @@ export interface CharacterConfig {
 
 export type RacePhase = 'setup' | 'countdown' | 'racing' | 'paused' | 'finished'
 
+export type RaceMode = 'distance' | 'timer'
+
 export interface RaceSettings {
+     mode: RaceMode
      durationSeconds: number
      speed: number
      showNames: boolean
@@ -39,4 +42,6 @@ export interface RaceResult {
      characterId: string
      place: number
      finished?: boolean
+     finishTime?: number
+     progress?: number
 }

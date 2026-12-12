@@ -1,18 +1,29 @@
 import Phaser from 'phaser'
-import type { CharacterAnimationState, RacePhase, RaceResult, Racer } from '../types'
+import type { CharacterAnimationState, RaceMode, RacePhase, RaceResult, Racer } from '../types'
 import { CHARACTERS, getCharacter } from '../data/characters'
-import { createRacePlan, createSeededRandom } from './raceSimulation'
+import {
+     createRaceSeed,
+     createSeededRandom,
+     RaceEngine,
+     type RacerRaceState,
+} from './raceSimulation'
+
+export const RACE_SCENE_WIDTH = 1400
+export const RACE_SCENE_HEIGHT = 620
+
+const DESIGN_WIDTH = 1200
+const scaleX = (value: number) => value * (RACE_SCENE_WIDTH / DESIGN_WIDTH)
 
 export interface RaceCallbacks {
      onPhaseChange: (phase: RacePhase) => void
      onCountdown: (label: string) => void
-     onStandings: (standings: RaceResult[]) => void
      onWinner: (results: RaceResult[], seed: string) => void
      onSeed: (seed: string) => void
 }
 
 export interface StartRaceOptions {
      racers: Racer[]
+     mode: RaceMode
      durationSeconds: number
      speed: number
      seed: string
@@ -24,20 +35,26 @@ export interface StartRaceOptions {
 interface Runner {
      racer: Racer
      image: Phaser.GameObjects.Sprite
+     trail: Phaser.GameObjects.Ellipse
+     shadow: Phaser.GameObjects.Ellipse
      label: Phaser.GameObjects.Text
      numberLabel: Phaser.GameObjects.Text
+     simulation: RacerRaceState | null
      baseScaleX: number
      baseScaleY: number
+     positionX: number
+     positionY: number
+     startX: number
+     startY: number
      progress: number
      wobble: number
-     pace: number
-     surgeStrength: number
-     surgeFrequency: number
-     finishedAt: number | null
+     animationRate: number
+     lastKnownRank: number
+     overtakingUntil: number
+     hasFinished: boolean
      animationState: CharacterAnimationState
      animationElapsed: number
      animationFrame: number
-     laneY: number
 }
 
 interface ConfettiPiece {
@@ -52,9 +69,10 @@ export class RaceScene extends Phaser.Scene {
      private racers: Racer[] = []
      private runners: Runner[] = []
      private trackGraphics!: Phaser.GameObjects.Graphics
-     private startLineX = 174
-     private finishLineX = 1070
+     private readonly startLineX = scaleX(132)
+     private readonly finishLineX = scaleX(1138)
      private raceOptions: StartRaceOptions | null = null
+     private raceEngine: RaceEngine | null = null
      private phase: RacePhase = 'setup'
      private countdownElapsed = 0
      private raceElapsed = 0
@@ -62,13 +80,14 @@ export class RaceScene extends Phaser.Scene {
      private winnerSeed = ''
      private random = Math.random
      private raceClock = 0
-     private standingsElapsed = 0
      private confettiPieces: ConfettiPiece[] = []
-     private laneHeight = 72
-     private trackHeight = 560
+     private readonly trackHeight = 620
+     private readonly racerSize = 92
+     private readonly trackTop = 150
+     private readonly trackLeft = 28
+     private readonly trackRight = 28
      private showNames = false
      private showNumbers = true
-     private previewState: CharacterAnimationState = 'idle'
 
      constructor(onReady: (scene: RaceScene) => void) {
           super({ key: 'RaceScene' })
@@ -88,7 +107,9 @@ export class RaceScene extends Phaser.Scene {
      }
 
      create() {
-          this.trackGraphics = this.add.graphics().setDepth(-10)
+          this.trackGraphics = this.add.graphics()
+               .setScale(RACE_SCENE_WIDTH / DESIGN_WIDTH, 1)
+               .setDepth(-10)
           this.scale.on(Phaser.Scale.Events.RESIZE, this.redrawTrack, this)
           this.redrawTrack()
           this.onReady(this)
@@ -100,45 +121,57 @@ export class RaceScene extends Phaser.Scene {
 
      setRacers(racers: Racer[]) {
           this.racers = racers
-          this.trackHeight = Math.max(560, racers.length * 72 + 78)
-          this.laneHeight = (this.trackHeight - 102) / Math.max(racers.length, 1)
-          if (this.scale.height !== this.trackHeight) this.scale.resize(1200, this.trackHeight)
           this.rebuildRunners()
-          const state = this.phase === 'racing' ? 'run' : this.phase === 'countdown' ? 'idle' : this.previewState
+          const state = this.phase === 'racing' ? 'run' : 'idle'
           this.runners.forEach((runner) => this.setRunnerAnimation(runner, state, true))
           this.redrawTrack()
-     }
-
-     previewAnimation(state: CharacterAnimationState) {
-          if (this.phase !== 'setup') return
-          this.previewState = state
-          this.runners.forEach((runner) => this.setRunnerAnimation(runner, state, true))
      }
 
      setDisplayOptions(showNames: boolean, showNumbers: boolean) {
           this.showNames = showNames
           this.showNumbers = showNumbers
-          this.runners.forEach((runner) => {
-               runner.label.setVisible(showNames)
-               runner.numberLabel.setVisible(showNumbers)
+          const visibleNumbers = new Set<string>()
+          if (showNumbers) {
+               if (this.runners.length <= 12) {
+                    this.runners.forEach((runner) => visibleNumbers.add(runner.racer.id))
+               } else {
+                    const rankedIds = this.raceEngine?.getRankings().map((state) => state.racer.id)
+                         ?? this.runners.map((runner) => runner.racer.id)
+                    const runnersById = new Map(this.runners.map((runner) => [runner.racer.id, runner]))
+                    const labeledYPositions: number[] = []
+                    for (const id of rankedIds) {
+                         if (visibleNumbers.size >= 10) break
+                         const runner = runnersById.get(id)
+                         if (!runner || labeledYPositions.some((position) => Math.abs(position - runner.positionY) < 30)) continue
+                         visibleNumbers.add(id)
+                         labeledYPositions.push(runner.positionY)
+                    }
+               }
+          }
+          this.runners.forEach((runner, index) => {
+               runner.label.setVisible(showNames && (this.runners.length <= 12 || index < 6))
+               runner.numberLabel.setVisible(visibleNumbers.has(runner.racer.id))
           })
+     }
+
+     refreshLayout() {
+          this.redrawTrack()
      }
 
      startRace(options: StartRaceOptions) {
           this.raceOptions = options
           this.setDisplayOptions(options.showNames, options.showNumbers)
           this.racers = options.racers
-          this.trackHeight = Math.max(560, options.racers.length * 72 + 78)
-          this.laneHeight = (this.trackHeight - 102) / Math.max(options.racers.length, 1)
-          if (this.scale.height !== this.trackHeight) this.scale.resize(1200, this.trackHeight)
 
-          const plan = createRacePlan(options.seed)
-          this.winnerSeed = plan.seed
-          this.random = createSeededRandom(`${plan.seed}-pace`)
+          this.winnerSeed = createRaceSeed(options.seed)
+          this.raceEngine = new RaceEngine(options.racers, {
+               seed: this.winnerSeed,
+               mode: options.mode,
+               durationSeconds: options.durationSeconds,
+          })
+          this.random = createSeededRandom(`${this.winnerSeed}-visual`)
           this.raceClock = 0
-          this.standingsElapsed = 0
-          this.previewState = 'idle'
-          this.callbacks?.onSeed(plan.seed)
+          this.callbacks?.onSeed(this.winnerSeed)
 
           this.clearConfetti()
           this.raceElapsed = 0
@@ -161,20 +194,24 @@ export class RaceScene extends Phaser.Scene {
 
      resetRace() {
           this.raceOptions = null
+          this.raceEngine = null
           this.raceElapsed = 0
           this.countdownElapsed = 0
           this.clearConfetti()
-          this.previewState = 'idle'
           this.runners.forEach((runner) => {
                runner.progress = 0
-               runner.finishedAt = null
-               runner.image.setX(this.startLineX + 30)
+               runner.positionX = runner.startX
+               runner.positionY = runner.startY
+               runner.simulation = null
+               runner.hasFinished = false
+               runner.lastKnownRank = 0
+               runner.image.setPosition(runner.positionX, runner.positionY)
                runner.image.setRotation(0)
+               runner.trail.setVisible(false)
                this.setRunnerAnimation(runner, 'idle', true)
           })
           this.setPhase('setup')
           this.callbacks?.onCountdown('')
-          this.callbacks?.onStandings(this.getStandings())
      }
 
      update(_time: number, delta: number) {
@@ -199,9 +236,8 @@ export class RaceScene extends Phaser.Scene {
           }
 
           if (this.phase === 'racing' && this.raceOptions) {
-               this.raceElapsed += seconds * this.raceOptions.speed
-               this.updateRacePositions(seconds)
-               if (this.runners.every((runner) => runner.finishedAt !== null)) this.finishRace()
+               this.updateRacePositions(seconds * this.raceOptions.speed)
+               if (this.raceEngine?.isComplete()) this.finishRace()
           }
 
           this.updateRunnerAnimations(seconds)
@@ -211,7 +247,7 @@ export class RaceScene extends Phaser.Scene {
 
      private setPhase(phase: RacePhase) {
           this.phase = phase
-          if (phase === 'setup') this.runners.forEach((runner) => this.setRunnerAnimation(runner, this.previewState))
+          if (phase === 'setup') this.runners.forEach((runner) => this.setRunnerAnimation(runner, 'idle'))
           if (phase === 'countdown') this.runners.forEach((runner) => this.setRunnerAnimation(runner, 'idle'))
           if (phase === 'racing') this.runners.forEach((runner) => this.setRunnerAnimation(runner, 'run'))
           this.callbacks?.onPhaseChange(phase)
@@ -229,238 +265,352 @@ export class RaceScene extends Phaser.Scene {
           if (runner.animationFrame === frameIndex) return
           const textureKey = `${runner.racer.characterId}-${runner.animationState}-${frameIndex}`
           if (!this.textures.exists(textureKey)) return
-          const character = getCharacter(runner.racer.characterId)
           runner.image.setTexture(textureKey)
-          runner.image.setDisplaySize(character.raceSize, character.raceSize)
+          runner.image.setDisplaySize(this.racerSize, this.racerSize)
           runner.baseScaleX = runner.image.scaleX
           runner.baseScaleY = runner.image.scaleY
           runner.animationFrame = frameIndex
      }
 
+     private getRunnerX(runner: Runner, progress: number) {
+          const finishX = this.finishLineX - this.racerSize * 0.45
+          return runner.startX + (finishX - runner.startX) * progress
+     }
+
+     private getLateralBounds() {
+          return {
+               minimum: this.trackTop + 43,
+               maximum: this.trackHeight - 47,
+          }
+     }
+
+     private getRunnerY(lateralOffset: number) {
+          const { minimum, maximum } = this.getLateralBounds()
+          return minimum + (Phaser.Math.Clamp(lateralOffset, -1, 1) + 1) * 0.5 * (maximum - minimum)
+     }
+
      private rebuildRunners() {
-          this.runners.forEach(({ image, label, numberLabel }) => {
+          const simulationById = new Map(this.raceEngine?.getRacers().map((state) => [state.racer.id, state]) ?? [])
+          const lateralOffsets = Array.from(
+               { length: this.racers.length },
+               (_, index) => ((index + this.random()) / this.racers.length) * 2 - 1,
+          )
+          for (let index = lateralOffsets.length - 1; index > 0; index -= 1) {
+               const swapIndex = Math.floor(this.random() * (index + 1))
+               ;[lateralOffsets[index], lateralOffsets[swapIndex]] = [lateralOffsets[swapIndex], lateralOffsets[index]]
+          }
+          this.racers.forEach((racer, index) => {
+               const simulation = simulationById.get(racer.id)
+               if (simulation) {
+                    simulation.position.lateralOffset = lateralOffsets[index]
+                    simulation.position.lateralVelocity = 0
+               }
+          })
+          this.runners.forEach(({ image, trail, shadow, label, numberLabel }) => {
                image.destroy()
+               trail.destroy()
+               shadow.destroy()
                label.destroy()
                numberLabel.destroy()
           })
           this.runners = this.racers.map((racer, index) => {
-               const y = 86 + this.laneHeight * (index + 0.5)
                const character = getCharacter(racer.characterId)
-               const image = this.add.sprite(this.startLineX + 30, y + 7, `${character.id}-idle-0`)
-                    .setDisplaySize(character.raceSize, character.raceSize)
-                    .setDepth(3)
-                    .setOrigin(0.5, 0.78)
-               const label = this.add.text(this.startLineX + 28, y - 22, racer.name, {
-                    fontFamily: 'Trebuchet MS, sans-serif',
+               const startX = this.startLineX
+               const simulation = simulationById.get(racer.id) ?? null
+               const startY = simulation
+                    ? this.getRunnerY(simulation.position.lateralOffset)
+                    : this.getRunnerY(lateralOffsets[index])
+               const trail = this.add.ellipse(startX - 19, startY + 9, 29, 8, 0x9ff5ff, 0.72)
+                    .setDepth(3 + startY / 1000)
+                    .setVisible(false)
+               const shadow = this.add.ellipse(startX, startY + 17, 40, 13, 0x043a58, 0.3)
+                    .setDepth(2 + startY / 1000)
+               const image = this.add.sprite(startX, startY, `${character.id}-idle-0`)
+                    .setDisplaySize(this.racerSize, this.racerSize)
+                    .setDepth(4 + startY / 1000)
+                    .setOrigin(0.5, 0.72)
+               const label = this.add.text(startX, startY - this.racerSize * 0.48, racer.name, {
+                    fontFamily: '"Segoe UI", Arial, sans-serif',
                     fontSize: '13px',
                     fontStyle: 'bold',
-                    color: '#183b59',
-                    backgroundColor: '#ffffff',
-                    padding: { left: 8, right: 8, top: 4, bottom: 4 },
-               }).setOrigin(0.5, 0.5).setDepth(4)
-               const numberLabel = this.add.text(72, y, String(index + 1), {
-                    fontFamily: 'Trebuchet MS, sans-serif',
+                    color: '#ffffff',
+                    backgroundColor: '#0a2857',
+                    padding: { left: 7, right: 7, top: 3, bottom: 3 },
+               }).setOrigin(0.5, 0.5).setDepth(7)
+               const numberLabel = this.add.text(startX, startY - this.racerSize * 0.56, String(index + 1), {
+                    fontFamily: '"Segoe UI", Arial, sans-serif',
                     fontSize: '11px',
                     fontStyle: 'bold',
-                    color: '#287ca9',
-               }).setOrigin(0.5).setDepth(2).setVisible(this.showNumbers)
+                    color: '#103665',
+                    backgroundColor: '#fff2b0',
+                    padding: { left: 5, right: 5, top: 2, bottom: 2 },
+               }).setOrigin(0.5).setDepth(8).setVisible(this.showNumbers)
                label.setVisible(this.showNames)
                return {
                     racer,
                     image,
+                    trail,
+                    shadow,
                     label,
                     numberLabel,
+                    simulation,
                     baseScaleX: image.scaleX,
                     baseScaleY: image.scaleY,
+                    positionX: startX,
+                    positionY: startY,
+                    startX,
+                    startY,
                     progress: 0,
                     wobble: this.random() * Math.PI * 2,
-                    pace: 0.78 + this.random() * 0.44,
-                    surgeStrength: 0.18 + this.random() * 0.18,
-                    surgeFrequency: 0.38 + this.random() * 0.32,
-                    finishedAt: null,
+                    animationRate: 0.82 + this.random() * 0.38,
+                    lastKnownRank: index,
+                    overtakingUntil: 0,
+                    hasFinished: false,
                     animationState: 'idle',
                     animationElapsed: 0,
                     animationFrame: 0,
-                    laneY: y,
                }
           })
-          this.callbacks?.onStandings(this.getStandings())
+          this.setDisplayOptions(this.showNames, this.showNumbers)
      }
 
      private redrawTrack() {
           if (!this.trackGraphics) return
+          this.drawPremiumTrack()
+     }
+
+     private drawPremiumTrack() {
           const graphics = this.trackGraphics
           const width = 1200
           const height = this.trackHeight
-          const top = 86
-          const bottom = height - 16
-          this.startLineX = 150
-          this.finishLineX = width - 94
+          const top = this.trackTop
+          const boardX = this.trackLeft - 7
+          const boardWidth = width - boardX * 2
+          const boardBottom = height - 14
 
           graphics.clear()
-          graphics.fillStyle(0x1685dd, 1).fillRect(0, 0, width, height)
-          graphics.fillStyle(0x38b8f5, 1).fillRect(0, 0, width, 22)
-          graphics.fillStyle(0x238fe3, 1).fillRect(0, 22, width, 24)
-          graphics.fillStyle(0x176ec3, 1).fillRect(0, 46, width, 35)
-          graphics.fillStyle(0x9aeaf5, 1)
-               .fillEllipse(120, 83, 370, 88)
-               .fillEllipse(1030, 80, 450, 90)
-          graphics.fillStyle(0x1956a1, 1)
-               .fillRect(10, 23, 210, 42)
-               .fillRect(975, 17, 214, 48)
-          graphics.fillStyle(0x3e9bd7, 1)
-               .fillRect(24, 31, 24, 34)
-               .fillRect(54, 27, 38, 38)
-               .fillRect(101, 34, 30, 31)
-               .fillRect(146, 28, 29, 37)
-               .fillRect(992, 26, 30, 39)
-               .fillRect(1031, 31, 34, 34)
-               .fillRect(1074, 25, 25, 40)
-               .fillRect(1110, 32, 54, 33)
-          graphics.fillStyle(0xffe98a, 1)
-          for (let windowX = 29; windowX < 211; windowX += 31) {
-               graphics.fillRect(windowX, 37, 6, 8).fillRect(windowX, 52, 6, 7)
-          }
-          for (let windowX = 994; windowX < 1175; windowX += 32) {
-               graphics.fillRect(windowX, 34, 6, 8).fillRect(windowX, 49, 6, 7)
-          }
-          graphics.fillStyle(0x42c7e7, 1)
-               .fillRoundedRect(470, 9, 260, 48, 18)
-          graphics.lineStyle(3, 0xffd76d, 1).strokeRoundedRect(470, 9, 260, 48, 18)
           this.children.list
                .filter((child) => child.getData('track-label'))
                .forEach((child) => child.destroy())
-          this.add.text(600, 33, 'LUCKY RACE', {
-               fontFamily: 'Trebuchet MS, sans-serif',
-               fontSize: '22px',
+
+          graphics.fillGradientStyle(0x168fd1, 0x55c5ec, 0xc3f0f8, 0xe7fbff, 1)
+               .fillRect(0, 0, width, height)
+          graphics.fillStyle(0xfff0a8, 0.34).fillCircle(600, 22, 126)
+          graphics.fillStyle(0xffffff, 0.3)
+               .fillCircle(88, 36, 16).fillCircle(107, 30, 22).fillCircle(132, 38, 17)
+               .fillCircle(1074, 40, 15).fillCircle(1094, 33, 22).fillCircle(1118, 41, 16)
+
+          const drawTree = (x: number, y: number, scale: number) => {
+               graphics.fillStyle(0x875127, 1).fillRoundedRect(x - 4 * scale, y - 10 * scale, 8 * scale, 30 * scale, 3)
+               graphics.fillStyle(0x198b61, 1)
+                    .fillCircle(x, y - 32 * scale, 22 * scale)
+                    .fillCircle(x - 15 * scale, y - 21 * scale, 16 * scale)
+                    .fillCircle(x + 15 * scale, y - 20 * scale, 16 * scale)
+               graphics.fillStyle(0x54bd75, 0.95)
+                    .fillCircle(x - 7 * scale, y - 36 * scale, 9 * scale)
+                    .fillCircle(x + 10 * scale, y - 25 * scale, 8 * scale)
+          }
+
+          const drawHospital = (x: number, y: number, buildingWidth: number) => {
+               graphics.fillStyle(0x1767a0, 0.22).fillRoundedRect(x - 4, y + 6, buildingWidth + 8, 74, 8)
+               graphics.fillGradientStyle(0xffffff, 0xf2fbff, 0xd7f0fa, 0xc3e6f4, 1)
+                    .fillRoundedRect(x, y, buildingWidth, 74, 8)
+               graphics.fillStyle(0x3baddb, 1).fillRoundedRect(x, y, buildingWidth, 9, 5)
+               graphics.fillStyle(0x2686b7, 1).fillRect(x + 7, y + 11, buildingWidth - 14, 2)
+               const columns = Math.floor((buildingWidth - 76) / 28)
+               for (let index = 0; index < columns; index += 1) {
+                    const windowX = x + 64 + index * 28
+                    graphics.fillStyle(0x75c9e6, 1).fillRoundedRect(windowX, y + 20, 19, 18, 3)
+                    graphics.fillStyle(0xb6e9f4, 1).fillRoundedRect(windowX + 3, y + 22, 5, 14, 2)
+                    graphics.fillStyle(0x75c9e6, 1).fillRoundedRect(windowX, y + 45, 19, 17, 3)
+               }
+               graphics.fillStyle(0xffffff, 1).fillRoundedRect(x + 13, y + 16, 40, 47, 6)
+               graphics.fillStyle(0xe64c5d, 1)
+                    .fillRoundedRect(x + 29, y + 22, 9, 34, 3)
+                    .fillRoundedRect(x + 17, y + 34, 33, 9, 3)
+               graphics.fillStyle(0x12538a, 1).fillRoundedRect(x + 11, y + 65, buildingWidth - 22, 5, 2)
+          }
+
+          drawHospital(24, 52, 310)
+          drawHospital(866, 52, 310)
+          drawTree(50, 138, 0.78)
+          drawTree(1150, 138, 0.82)
+          drawTree(348, 139, 0.48)
+          drawTree(850, 139, 0.48)
+
+          graphics.fillStyle(0x173b75, 0.22).fillRoundedRect(363, 25, 474, 103, 17)
+          graphics.fillStyle(0xffd457, 1).fillRoundedRect(357, 19, 486, 104, 17)
+          graphics.fillGradientStyle(0x174d91, 0x0d3977, 0x0b326a, 0x082b60, 1)
+               .fillRoundedRect(363, 25, 474, 91, 14)
+          graphics.lineStyle(2, 0xffffff, 0.68).strokeRoundedRect(369, 31, 462, 79, 10)
+          graphics.fillStyle(0xe94c59, 1).fillRoundedRect(395, 91, 410, 22, 9)
+          graphics.fillStyle(0xffd454, 0.78).fillRoundedRect(402, 94, 396, 2, 1)
+          graphics.fillStyle(0xffffff, 1)
+               .fillTriangle(363, 43, 329, 32, 349, 75)
+               .fillTriangle(837, 43, 871, 32, 851, 75)
+          graphics.fillStyle(0x12356e, 1)
+               .fillTriangle(362, 48, 340, 42, 354, 72)
+               .fillTriangle(838, 48, 860, 42, 846, 72)
+
+          this.add.text(scaleX(600), 58, 'ĐƯỜNG ĐUA MAY MẮN', {
+               fontFamily: '"Segoe UI", Arial, sans-serif',
+               fontSize: '28px',
+               fontStyle: 'bold',
+               color: '#fff2b0',
+               stroke: '#7b3b20',
+               strokeThickness: 7,
+               shadow: { color: '#061d49', blur: 4, fill: true, offsetY: 3 },
+          }).setOrigin(0.5).setDepth(2).setData('track-label', true)
+          this.add.text(scaleX(600), 97, 'CHUNG MỘT HÀNH TRÌNH · VƯƠN BƯỚC TƯƠNG LAI', {
+               fontFamily: '"Segoe UI", Arial, sans-serif',
+               fontSize: '10px',
                fontStyle: 'bold',
                color: '#ffffff',
-               stroke: '#1760a2',
-               strokeThickness: 5,
-          }).setOrigin(0.5).setDepth(2).setName('finish-label').setData('track-label', true)
-          graphics.fillStyle(0x4ab79d, 1)
-               .fillEllipse(14, height - 25, 300, 142)
-               .fillEllipse(1185, height - 23, 340, 140)
-          graphics.fillStyle(0x3e9d8c, 1)
-               .fillEllipse(116, height - 8, 240, 104)
-               .fillEllipse(1080, height - 7, 250, 98)
-          graphics.fillStyle(0xffffff, 0.75)
-               .fillCircle(198, 29, 17)
-               .fillCircle(220, 25, 24)
-               .fillCircle(247, 31, 16)
-               .fillCircle(790, 26, 15)
-               .fillCircle(812, 22, 22)
-               .fillCircle(838, 29, 15)
-          graphics.fillStyle(0xffd268, 1).fillCircle(1080, 31, 24)
-          graphics.fillStyle(0xffefb4, 1).fillCircle(1080, 31, 16)
-
-          for (let treeX = 28; treeX < width; treeX += 92) {
-               const treeY = treeX % 2 === 0 ? 59 : 67
-               graphics.fillStyle(0x348b7f, 1).fillRect(treeX - 3, treeY + 9, 6, 21)
-               graphics.fillStyle(treeX % 3 === 0 ? 0x4ba994 : 0x59b49b, 1)
-                    .fillCircle(treeX, treeY, 13)
-                    .fillCircle(treeX - 8, treeY + 5, 8)
-                    .fillCircle(treeX + 8, treeY + 5, 8)
-          }
-
-          graphics.fillStyle(0x123a77, 0.52).fillRoundedRect(79, top - 5, width - 147, bottom - top + 22, 32)
-          graphics.fillStyle(0x19c9fa, 1).fillRoundedRect(75, top - 10, width - 150, bottom - top + 20, 32)
-          graphics.lineStyle(4, 0xffd15e, 1).strokeRoundedRect(82, top - 5, width - 164, bottom - top + 10, 27)
-          graphics.fillStyle(0xf6fdff, 1).fillRoundedRect(86, top - 2, width - 172, bottom - top + 4, 25)
-          graphics.fillStyle(0x1556a2, 1).fillRoundedRect(92, top + 4, width - 184, bottom - top - 8, 21)
-
-          this.racers.forEach((_racer, index) => {
-               const laneTop = top + index * this.laneHeight
-               const center = laneTop + this.laneHeight / 2
-               const laneColor = index % 2 === 0 ? 0x104887 : 0x0d417d
-               graphics.fillStyle(laneColor, 1).fillRect(106, laneTop + 1, width - 202, this.laneHeight - 2)
-               graphics.fillStyle(0xffffff, 0.82).fillRect(100, laneTop, width - 194, 2)
-               graphics.fillStyle(0x062b60, 0.5).fillRect(100, laneTop + this.laneHeight - 2, width - 194, 2)
-               graphics.fillStyle(0xffffff, 0.7)
-               for (let markX = this.startLineX + 54; markX < this.finishLineX - 38; markX += 108) {
-                    graphics.fillRoundedRect(markX, center - 2, 38, 4, 2)
-               }
-               graphics.fillStyle(0x063c82, 1).fillRoundedRect(35, center - 23, 82, 46, 17)
-               graphics.lineStyle(3, 0xffd15e, 1).strokeRoundedRect(35, center - 23, 82, 46, 17)
-               graphics.fillStyle(0x19c9fa, 1).fillRoundedRect(40, center - 19, 72, 38, 14)
-               graphics.fillStyle(0x123d79, 1).fillRoundedRect(44, center - 16, 64, 32, 12)
-               graphics.fillStyle(0xffd267, 1).fillCircle(76, center, 13)
-               graphics.fillStyle(0xfff4c9, 1).fillCircle(76, center, 9)
-               graphics.fillStyle(0x1556a2, 1).fillCircle(76, center, 6)
-          })
-
-          graphics.fillStyle(0xffe78a, 1).fillRoundedRect(this.startLineX - 4, top, 8, bottom - top, 4)
-          const squareSize = 12
-          for (let row = 0; row < Math.ceil((bottom - top) / squareSize); row += 1) {
-               for (let column = 0; column < 2; column += 1) {
-                    graphics.fillStyle((row + column) % 2 === 0 ? 0xffffff : 0x263e50, 1)
-                         .fillRect(this.finishLineX - squareSize + column * squareSize, top + row * squareSize, squareSize, squareSize)
-               }
-          }
-          graphics.fillStyle(0x083b81, 1).fillRoundedRect(this.finishLineX - 60, 34, 120, 32, 12)
-          graphics.fillStyle(0xffe78a, 1).fillRoundedRect(this.finishLineX - 56, 30, 112, 28, 11)
-          this.add.text(this.finishLineX, 44, 'FINISH', {
-               fontFamily: 'Trebuchet MS, sans-serif',
-               fontSize: '13px',
+               stroke: '#9e2937',
+               strokeThickness: 3,
+               letterSpacing: 0.6,
+          }).setOrigin(0.5).setDepth(2).setData('track-label', true)
+          graphics.fillStyle(0x0a3b78, 0.9).fillRoundedRect(968, 112, 202, 25, 12)
+          graphics.lineStyle(1.5, 0xffd15a, 1).strokeRoundedRect(968, 112, 202, 25, 12)
+          this.add.text(scaleX(1069), 124, `TỔNG SỐ ${this.racers.length} TAY ĐUA`, {
+               fontFamily: '"Segoe UI", Arial, sans-serif',
+               fontSize: '10px',
                fontStyle: 'bold',
-               color: '#76551a',
-          }).setOrigin(0.5).setDepth(3).setName('finish-label').setData('track-label', true)
-     }
+               color: '#fff4bd',
+               letterSpacing: 0.7,
+          }).setOrigin(0.5).setDepth(2).setData('track-label', true)
 
-     private updateRacePositions(seconds: number) {
-          if (!this.raceOptions) return
-          const options = this.raceOptions
-          const targetDuration = options.durationSeconds
-          this.runners.forEach((runner) => {
-               if (runner.finishedAt !== null) return
-               const surge = Math.sin(this.raceElapsed * runner.surgeFrequency + runner.wobble) * runner.surgeStrength
-                    + Math.sin(this.raceElapsed * runner.surgeFrequency * 0.47 + runner.wobble * 2.3) * runner.surgeStrength * 0.62
-               const paceFactor = Phaser.Math.Clamp(runner.pace + surge, 0.42, 1.55)
-               runner.progress = Phaser.Math.Clamp(
-                    runner.progress + seconds * options.speed * paceFactor / targetDuration,
-                    0,
-                    1,
-               )
-               if (runner.progress >= 1) {
-                    runner.finishedAt = this.raceElapsed
-                    runner.image.setX(this.finishLineX - 28)
-                    const isFirstFinisher = this.runners.every((other) =>
-                         other === runner || other.finishedAt === null,
-                    )
-                    this.setRunnerAnimation(runner, isFirstFinisher ? 'win' : 'idle', true)
-                    if (isFirstFinisher) runner.image.setTint(0xfff3ad)
-               } else {
-                    runner.image.setX(this.startLineX + 30 + (this.finishLineX - this.startLineX - 60) * runner.progress)
+          graphics.fillStyle(0x062452, 0.36).fillRoundedRect(boardX + 2, top + 8, boardWidth, boardBottom - top, 24)
+          graphics.fillStyle(0x00b8ed, 0.27).fillRoundedRect(boardX - 5, top - 7, boardWidth + 10, boardBottom - top + 13, 24)
+          graphics.fillGradientStyle(0x062b62, 0x0c4385, 0x082a60, 0x051f50, 1)
+               .fillRoundedRect(boardX, top - 3, boardWidth, boardBottom - top + 4, 21)
+          graphics.lineStyle(8, 0x28c9f0, 0.24).strokeRoundedRect(boardX + 2, top - 1, boardWidth - 4, boardBottom - top, 18)
+          graphics.lineStyle(3, 0x9befff, 0.96).strokeRoundedRect(boardX + 4, top + 1, boardWidth - 8, boardBottom - top - 4, 16)
+          graphics.lineStyle(1.5, 0xffd45e, 0.9).strokeRoundedRect(boardX + 10, top + 7, boardWidth - 20, boardBottom - top - 16, 11)
+
+          const poolX = this.trackLeft + 12
+          const poolY = top + 12
+          const poolWidth = width - poolX - this.trackRight - 12
+          const poolHeight = boardBottom - poolY - 16
+          graphics.fillStyle(0x042550, 0.32).fillRoundedRect(poolX - 3, poolY + 4, poolWidth + 6, poolHeight + 2, 20)
+          graphics.fillGradientStyle(0x71dce2, 0x27b8d7, 0x117cae, 0x0a659b, 1)
+               .fillRoundedRect(poolX, poolY, poolWidth, poolHeight, 18)
+          graphics.fillStyle(0xb9f8f2, 0.17).fillRoundedRect(poolX + 4, poolY + 4, poolWidth - 8, poolHeight * 0.28, 15)
+          graphics.lineStyle(2, 0xc3fbf5, 0.9).strokeRoundedRect(poolX + 1, poolY + 1, poolWidth - 2, poolHeight - 2, 17)
+
+          for (let index = 0; index < 106; index += 1) {
+               const rippleX = poolX + 24 + ((index * 113) % (poolWidth - 72))
+               const rippleY = poolY + 18 + ((index * 67) % (poolHeight - 36))
+               const rippleLength = 9 + (index % 4) * 5
+               graphics.lineStyle(index % 3 === 0 ? 1.5 : 1, index % 2 === 0 ? 0xe4ffff : 0x6de5f0, 0.19)
+                    .lineBetween(rippleX, rippleY, rippleX + rippleLength, rippleY - (index % 3))
+          }
+
+          const waterTop = poolY + 8
+          const waterBottom = poolY + poolHeight - 8
+          graphics.fillStyle(0xffd14c, 0.22).fillRoundedRect(this.startLineX - 8, waterTop, 16, waterBottom - waterTop, 7)
+          graphics.fillStyle(0xffe083, 0.92).fillRoundedRect(this.startLineX - 2, waterTop, 4, waterBottom - waterTop, 2)
+          graphics.fillStyle(0xf4fbff, 0.98).fillRoundedRect(this.finishLineX - 8, waterTop, 16, waterBottom - waterTop, 2)
+          const checkerSize = 12
+          for (let row = 0; row < Math.ceil((waterBottom - waterTop) / checkerSize); row += 1) {
+               for (let column = 0; column < 2; column += 1) {
+                    if ((row + column) % 2 === 0) {
+                         graphics.fillStyle(0x08305e, 1).fillRect(
+                              this.finishLineX - 8 + column * checkerSize,
+                              waterTop + row * checkerSize,
+                              checkerSize,
+                              checkerSize,
+                         )
+                    }
                }
-               runner.label.setX(runner.image.x)
-          })
-          this.standingsElapsed += seconds
-          if (this.standingsElapsed >= 0.14) {
-               this.standingsElapsed = 0
-               this.callbacks?.onStandings(this.getStandings())
+          }
+
+          graphics.fillStyle(0xf7fbff, 0.94).fillRect(0, height - 13, width, 13)
+          const tileWidth = 22
+          for (let x = 0; x < width; x += tileWidth) {
+               if (Math.floor(x / tileWidth) % 2 === 0) {
+                    graphics.fillStyle(0x102e66, 1).fillRect(x, height - 13, tileWidth, 7)
+                    graphics.fillStyle(0x102e66, 1).fillRect(x + tileWidth / 2, height - 6, tileWidth / 2, 6)
+               } else {
+                    graphics.fillStyle(0x102e66, 1).fillRect(x + tileWidth / 2, height - 13, tileWidth / 2, 7)
+                    graphics.fillStyle(0x102e66, 1).fillRect(x, height - 6, tileWidth / 2, 6)
+               }
           }
      }
 
-     private getStandings(): RaceResult[] {
-          return [...this.runners]
-               .sort((left, right) => {
-                    if (left.finishedAt !== null && right.finishedAt !== null) return left.finishedAt - right.finishedAt
-                    if (left.finishedAt !== null) return -1
-                    if (right.finishedAt !== null) return 1
-                    return right.progress - left.progress
-               })
-               .map((runner, index) => ({
-                    ...runner.racer,
-                    place: index + 1,
-                    finished: runner.finishedAt !== null,
-               }))
+     private updateRacePositions(deltaSeconds: number) {
+          if (!this.raceEngine) return
+          this.raceEngine.advance(deltaSeconds)
+          this.raceElapsed = this.raceEngine.getElapsedTime()
+          const rankings = this.raceEngine.getRankings()
+          const rankById = new Map(rankings.map((state, index) => [state.racer.id, index]))
+          const statesById = new Map(this.raceEngine.getRacers().map((state) => [state.racer.id, state]))
+          this.updateRaceLabels(rankings)
+
+          this.runners.forEach((runner) => {
+               const simulation = statesById.get(runner.racer.id)
+               if (!simulation) return
+               runner.simulation = simulation
+               runner.progress = simulation.position.progress
+               runner.positionX = this.getRunnerX(runner, simulation.position.progress)
+               const rank = rankById.get(runner.racer.id) ?? runner.lastKnownRank
+               if (rank < runner.lastKnownRank && this.raceElapsed > 0.25) {
+                    runner.overtakingUntil = this.raceClock + 0.75
+               }
+               runner.lastKnownRank = rank
+               if (simulation.finished && !runner.hasFinished) {
+                    runner.hasFinished = true
+                    this.setRunnerAnimation(runner, 'win', true)
+               }
+          })
+     }
+
+     private updateRaceLabels(rankings: RacerRaceState[]) {
+          const visibleNumbers = new Set<string>()
+          const visibleNames = new Set<string>()
+          if (this.runners.length > 12) {
+               const runnersById = new Map(this.runners.map((runner) => [runner.racer.id, runner]))
+               const numberLabelY: number[] = []
+               const nameLabelY: number[] = []
+               for (const state of rankings) {
+                    const runner = runnersById.get(state.racer.id)
+                    if (!runner) continue
+                    if (visibleNumbers.size < 10
+                         && !numberLabelY.some((position) => Math.abs(position - runner.positionY) < 30)) {
+                         visibleNumbers.add(state.racer.id)
+                         numberLabelY.push(runner.positionY)
+                    }
+                    if (visibleNames.size < 6
+                         && !nameLabelY.some((position) => Math.abs(position - runner.positionY) < 42)) {
+                         visibleNames.add(state.racer.id)
+                         nameLabelY.push(runner.positionY)
+                    }
+                    if (visibleNumbers.size >= 10 && visibleNames.size >= 6) break
+               }
+          }
+
+          this.runners.forEach((runner) => {
+               runner.numberLabel.setVisible(this.showNumbers && (
+                    this.runners.length <= 12 || visibleNumbers.has(runner.racer.id)
+               ))
+               runner.label.setVisible(this.showNames && (
+                    this.runners.length <= 12 || visibleNames.has(runner.racer.id)
+               ))
+          })
      }
 
      private updateRunnerAnimations(seconds: number) {
           if (this.phase === 'paused') return
           this.runners.forEach((runner) => {
                const animation = getCharacter(runner.racer.characterId).animations[runner.animationState]
-               const playbackSpeed = this.phase === 'racing' && this.raceOptions ? this.raceOptions.speed : 1
+               const velocityRatio = runner.simulation
+                    ? Phaser.Math.Clamp(runner.simulation.position.velocity / runner.simulation.performance.maxSpeed, 0, 1.5)
+                    : 0
+               const playbackSpeed = this.phase === 'racing'
+                    ? (0.62 + velocityRatio * 0.64)
+                         * runner.animationRate
+                         * (this.raceOptions?.speed ?? 1)
+                    : runner.animationRate
                runner.animationElapsed += seconds * playbackSpeed
                const elapsedFrames = Math.floor(runner.animationElapsed * animation.frameRate)
                const frameIndex = animation.loop
@@ -472,28 +622,149 @@ export class RaceScene extends Phaser.Scene {
 
      private animateRunners(seconds: number) {
           const racing = this.phase === 'racing'
-          const running = racing || (this.phase === 'setup' && this.previewState === 'run')
+          const running = racing
           const frozen = this.phase === 'paused' || this.phase === 'finished'
           if (!frozen) this.raceClock += seconds * (racing && this.raceOptions ? this.raceOptions.speed : running ? 1 : 0.45)
+          this.updateLateralSeparation(racing && this.raceOptions ? seconds * this.raceOptions.speed : 0)
           this.runners.forEach((runner, index) => {
-               const bounce = frozen ? 0 : Math.sin(this.raceClock * (running ? 14 : 3.2) + runner.wobble + index) * (running ? 11 : 1.4)
-               runner.image.setY(runner.laneY + 7 + bounce)
-               runner.image.setRotation(frozen ? 0 : Math.sin(this.raceClock * 3 + runner.wobble) * (running ? 0.08 : 0.012))
-               const squash = frozen ? 1 : 1 + Math.sin(this.raceClock * 9 + runner.wobble) * (running ? 0.065 : 0.007)
+               const simulation = runner.simulation
+               const racerFinished = simulation?.finished ?? false
+               const racerFrozen = frozen || racerFinished
+               const racerRunning = running && !racerFinished
+               if (simulation) runner.positionY = this.getRunnerY(simulation.position.lateralOffset)
+               const bounceHeight = racerRunning ? 4 + (simulation?.position.velocity ?? 0) / 40 : 1
+               const bounce = racerFrozen ? 0 : Math.sin(this.raceClock * (racerRunning ? 14 : 3.2) + runner.wobble + index) * bounceHeight
+               runner.image.setPosition(runner.positionX, runner.positionY + bounce)
+               runner.image.setDepth(4 + runner.positionY / 1000)
+               const activeEvent = simulation?.activeEvent
+               const velocityRatio = simulation
+                    ? Phaser.Math.Clamp(simulation.position.velocity / simulation.performance.maxSpeed, 0, 1.5)
+                    : 0
+               const trailVisible = !racerFrozen && (
+                    velocityRatio > 0.92
+                    || activeEvent === 'burst'
+                    || activeEvent === 'momentum'
+                    || activeEvent === 'final-sprint'
+                    || runner.overtakingUntil > this.raceClock
+               )
+               runner.trail
+                    .setVisible(trailVisible)
+                    .setPosition(runner.positionX - 18 - velocityRatio * 13, runner.positionY + 9)
+                    .setDepth(3 + runner.positionY / 1000)
+                    .setScale(0.7 + velocityRatio * 0.45, 0.7 + velocityRatio * 0.25)
+                    .setAlpha(activeEvent === 'final-sprint' || runner.overtakingUntil > this.raceClock ? 0.9 : 0.55)
+               runner.shadow
+                    .setPosition(runner.positionX, runner.positionY + 17)
+                    .setDepth(2 + runner.positionY / 1000)
+               runner.image.setRotation(racerFrozen ? 0 : Math.sin(this.raceClock * 3 + runner.wobble) * (racerRunning ? 0.08 : 0.012))
+               const squash = racerFrozen ? 1 : 1 + Math.sin(this.raceClock * 9 + runner.wobble) * (racerRunning ? 0.065 : 0.007)
                runner.image.setScale(runner.baseScaleX * squash, runner.baseScaleY / squash)
-               runner.label.setY(runner.laneY - 22 + Math.sin(this.raceClock * 2 + index) * 0.8)
+               runner.label
+                    .setPosition(runner.positionX, runner.positionY - this.racerSize * 0.48 + Math.sin(this.raceClock * 2 + index) * 0.5)
+                    .setDepth(7 + runner.positionY / 1000)
+               runner.numberLabel
+                    .setPosition(runner.positionX, runner.positionY - this.racerSize * 0.56)
+                    .setDepth(8 + runner.positionY / 1000)
+          })
+     }
+
+     private updateLateralSeparation(deltaSeconds: number) {
+          if (deltaSeconds <= 0) return
+          const step = Math.min(deltaSeconds, 0.05)
+          const active = this.runners.filter((runner) => runner.simulation && !runner.simulation.finished)
+          const runnerIndices = new Map(this.runners.map((runner, index) => [runner, index]))
+          const cells = new Map<string, number[]>()
+          const cellSize = 96
+          const yByRunner = new Map<number, number>()
+
+          active.forEach((runner) => {
+               const simulation = runner.simulation
+               if (!simulation) return
+               const index = runnerIndices.get(runner)
+               if (index === undefined) return
+               const y = this.getRunnerY(simulation.position.lateralOffset)
+               yByRunner.set(index, y)
+               const cellX = Math.floor(runner.positionX / cellSize)
+               const cellY = Math.floor(y / cellSize)
+               const key = `${cellX}:${cellY}`
+               const occupants = cells.get(key)
+               if (occupants) occupants.push(index)
+               else cells.set(key, [index])
+          })
+
+          const lateralForces = new Float32Array(this.runners.length)
+          const desiredGapX = 104
+          const desiredGapY = 100
+          active.forEach((runner) => {
+               const index = runnerIndices.get(runner)
+               if (index === undefined) return
+               const currentY = yByRunner.get(index)
+               if (currentY === undefined) return
+               const cellX = Math.floor(runner.positionX / cellSize)
+               const cellY = Math.floor(currentY / cellSize)
+               for (let offsetX = -1; offsetX <= 1; offsetX += 1) {
+                    for (let offsetY = -1; offsetY <= 1; offsetY += 1) {
+                         const neighbors = cells.get(`${cellX + offsetX}:${cellY + offsetY}`)
+                         if (!neighbors) continue
+                         for (const otherIndex of neighbors) {
+                              if (otherIndex <= index) continue
+                              const other = this.runners[otherIndex]
+                              const otherY = yByRunner.get(otherIndex)
+                              if (otherY === undefined) continue
+                              const gapX = other.positionX - runner.positionX
+                              const gapY = currentY - otherY
+                              if (Math.abs(gapX) >= desiredGapX || Math.abs(gapY) >= desiredGapY) continue
+                              const overlapX = 1 - Math.abs(gapX) / desiredGapX
+                              const overlapY = 1 - Math.abs(gapY) / desiredGapY
+                              const direction = Math.abs(gapY) > 0.01
+                                   ? Math.sign(gapY)
+                                   : runner.wobble < other.wobble ? -1 : 1
+                              const force = direction * overlapX * overlapY * 900
+                              lateralForces[index] += force
+                              lateralForces[otherIndex] -= force
+                         }
+                    }
+               }
+          })
+
+          const { minimum, maximum } = this.getLateralBounds()
+          const center = (minimum + maximum) / 2
+          const halfSpan = (maximum - minimum) / 2
+          active.forEach((runner) => {
+               const simulation = runner.simulation
+               if (!simulation) return
+               const index = runnerIndices.get(runner)
+               if (index === undefined) return
+               const currentY = yByRunner.get(index)
+               if (currentY === undefined) return
+               const drift = Math.sin(this.raceClock * 0.62 + runner.wobble) * 12
+               let velocity = simulation.position.lateralVelocity * halfSpan
+               velocity += (lateralForces[index] + drift) * step
+               velocity *= Math.exp(-3.8 * step)
+               velocity = Phaser.Math.Clamp(velocity, -72, 72)
+               let nextY = currentY + velocity * step
+               if (nextY < minimum || nextY > maximum) {
+                    nextY = Phaser.Math.Clamp(nextY, minimum, maximum)
+                    velocity *= -0.22
+               }
+               simulation.position.lateralVelocity = velocity / halfSpan
+               simulation.position.lateralOffset = Phaser.Math.Clamp((nextY - center) / halfSpan, -1, 1)
           })
      }
 
      private finishRace() {
-          if (!this.raceOptions) return
-          const results = this.getStandings()
+          if (!this.raceOptions || !this.raceEngine) return
+          const rankedRacers = this.raceEngine.getRankings()
+          const results = rankedRacers.map((state, index) => ({
+               ...state.racer,
+               place: index + 1,
+               finished: state.finished,
+               finishTime: state.finishTimestamp ?? undefined,
+               progress: state.position.progress,
+          }))
           const winner = this.runners.find((runner) => runner.racer.id === results[0]?.id)
           if (winner) {
-               this.runners.forEach((runner) => {
-                    if (runner !== winner) this.setRunnerAnimation(runner, 'idle', true)
-               })
-               winner.image.setTint(0xfff3ad)
+               this.runners.forEach((runner) => this.setRunnerAnimation(runner, runner === winner ? 'win' : 'idle', true))
           }
           if (this.raceOptions.confetti) this.launchConfetti()
           this.setPhase('finished')
@@ -504,7 +775,7 @@ export class RaceScene extends Phaser.Scene {
           const colors = [0xff5b64, 0xffc83d, 0x39b6d5, 0x74c994, 0x9a83ed]
           for (let index = 0; index < 130; index += 1) {
                const graphics = this.add.circle(
-                    Phaser.Math.Between(250, 950),
+                    Phaser.Math.Between(scaleX(250), scaleX(950)),
                     Phaser.Math.Between(0, 45),
                     Phaser.Math.Between(3, 6),
                     colors[index % colors.length],
@@ -535,6 +806,5 @@ export class RaceScene extends Phaser.Scene {
      private clearConfetti() {
           this.confettiPieces.forEach((piece) => piece.graphics.destroy())
           this.confettiPieces = []
-          this.runners.forEach((runner) => runner.image.clearTint())
      }
 }
