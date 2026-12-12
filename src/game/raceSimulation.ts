@@ -1,8 +1,5 @@
-import type { Racer } from '../types'
-
 export interface RacePlan {
      seed: string
-     order: string[]
 }
 
 const hashSeed = (value: string) => {
@@ -24,15 +21,7 @@ export const createSeededRandom = (seed: string) => {
      }
 }
 
-export const createRacePlan = (racers: Racer[], requestedSeed = ''): RacePlan => {
+export const createRacePlan = (requestedSeed = ''): RacePlan => {
      const seed = requestedSeed.trim() || Math.floor(Math.random() * 2 ** 32).toString(36)
-     const random = createSeededRandom(seed)
-     const order = racers.map((racer) => racer.id)
-
-     for (let index = order.length - 1; index > 0; index -= 1) {
-          const swapIndex = Math.floor(random() * (index + 1))
-               ;[order[index], order[swapIndex]] = [order[swapIndex], order[index]]
-     }
-
-     return { seed, order }
+     return { seed }
 }

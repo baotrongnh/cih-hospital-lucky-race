@@ -13,7 +13,7 @@ export const CHARACTERS: CharacterConfig[] = [
           animations: {
                idle: { frames: getFrames('idle', 3), frameRate: 4, loop: true },
                run: { frames: getFrames('run', 8), frameRate: 12, loop: true },
-               win: { frames: getFrames('win', 6), frameRate: 7, loop: false },
+               win: { frames: getFrames('win', 6), frameRate: 7, loop: true },
           },
           raceSize: 112,
           description: 'Cheerful Chibi Ambulance Mascot',

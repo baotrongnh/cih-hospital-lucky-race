@@ -56,6 +56,7 @@ const RaceCanvas = forwardRef<RaceCanvasHandle, RaceCanvasProps>(function RaceCa
                     sceneRef.current.setCallbacks({
                          onPhaseChange: (phase) => callbacksRef.current.onPhaseChange(phase),
                          onCountdown: (label) => callbacksRef.current.onCountdown(label),
+                         onStandings: (standings) => callbacksRef.current.onStandings(standings),
                          onWinner: (results, seed) => callbacksRef.current.onWinner(results, seed),
                          onSeed: (seed) => callbacksRef.current.onSeed(seed),
                     })

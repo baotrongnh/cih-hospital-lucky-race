@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
      ArrowDown,
      ArrowUp,
@@ -16,17 +16,14 @@ import {
      Settings2,
      Shuffle,
      Sparkles,
-     Timer,
      Trash2,
      Trophy,
-     Volume2,
-     VolumeX,
      X,
 } from 'lucide-react'
 import { CHARACTERS } from './data/characters'
 import RaceCanvas, { type RaceCanvasHandle } from './game/RaceCanvas'
 import type { RaceCallbacks } from './game/RaceScene'
-import type { CharacterAnimationState, RacePhase, RaceResult, Racer, RaceSettings } from './types'
+import type { RacePhase, RaceResult, Racer, RaceSettings } from './types'
 
 const makeId = () =>
      typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -42,11 +39,15 @@ const formatNumber = (number: number) => String(number).padStart(2, '0')
 function App() {
      const gameRef = useRef<RaceCanvasHandle>(null)
      const audioContextRef = useRef<AudioContext | null>(null)
+     const leaderboardRef = useRef<HTMLDivElement>(null)
+     const previousRowPositionsRef = useRef<Map<string, number>>(new Map())
      const [racers, setRacers] = useState<Racer[]>(initialRacers)
      const [phase, setPhase] = useState<RacePhase>('setup')
      const [countdown, setCountdown] = useState('')
      const [results, setResults] = useState<RaceResult[]>([])
-     const [previewState, setPreviewState] = useState<CharacterAnimationState>('idle')
+     const [standings, setStandings] = useState<RaceResult[]>(() =>
+          initialRacers.map((racer, index) => ({ ...racer, place: index + 1 })),
+     )
      const [seed, setSeed] = useState('')
      const [raceSeed, setRaceSeed] = useState('')
      const [ready, setReady] = useState(false)
@@ -56,7 +57,6 @@ function App() {
      const [customCount, setCustomCount] = useState(String(initialRacers.length))
      const [copied, setCopied] = useState(false)
      const [settings, setSettings] = useState<RaceSettings>({
-          mode: 'distance',
           durationSeconds: 12,
           speed: 1,
           showNames: false,
@@ -95,8 +95,10 @@ function App() {
                if (label === 'GO!') playCue('go')
                else if (label) playCue('countdown')
           },
+          onStandings: setStandings,
           onWinner: (nextResults, nextSeed) => {
                setResults(nextResults)
+               setStandings(nextResults)
                setRaceSeed(nextSeed)
                setCountdown('')
                playCue('winner')
@@ -106,14 +108,13 @@ function App() {
 
      const updateSettings = <Key extends keyof RaceSettings>(key: Key, value: RaceSettings[Key]) => {
           setSettings((current) => ({ ...current, [key]: value }))
-          if (key === 'speed') gameRef.current?.setSpeed(value as number)
+          if (key === 'speed' && typeof value === 'number') gameRef.current?.setSpeed(value)
      }
 
      const fillRacers = (count: number) => {
           const parsedCount = Number.isFinite(count) ? Math.floor(count) : 2
           const boundedCount = Math.max(2, Math.min(30, parsedCount))
           setCustomCount(String(boundedCount))
-          setPreviewState('idle')
           setRacers(Array.from({ length: boundedCount }, (_, index) => createRacer(`Player ${formatNumber(index + 1)}`)))
           setResults([])
           setPhase('setup')
@@ -157,12 +158,11 @@ function App() {
           }))
           setRacers(raceRacers)
           setResults([])
-          setPreviewState('idle')
+          setStandings(raceRacers.map((racer, index) => ({ ...racer, place: index + 1 })))
           setCountdown('3')
           const nextSeed = replay ? raceSeed : seed.trim()
           gameRef.current?.startRace({
                racers: raceRacers,
-               mode: settings.mode,
                durationSeconds: settings.durationSeconds,
                speed: settings.speed,
                seed: nextSeed,
@@ -175,7 +175,6 @@ function App() {
      const newRace = () => {
           gameRef.current?.resetRace()
           setResults([])
-          setPreviewState('idle')
           setCountdown('')
           setRaceSeed('')
           setSeed('')
@@ -207,17 +206,43 @@ function App() {
 
      const pauseOrResume = () => gameRef.current?.togglePause()
 
-     const previewAnimation = (state: CharacterAnimationState) => {
-          setPreviewState(state)
-          gameRef.current?.previewAnimation(state)
-     }
-
      const isLocked = phase === 'countdown' || phase === 'racing' || phase === 'paused'
      const winner = results[0]
-     const modeName = settings.mode === 'distance' ? 'DISTANCE RACE' : 'TIMER RACE'
+     const modeName = 'FINISH LINE RACE'
+     const liveStandings: RaceResult[] = phase === 'setup' || standings.length === 0
+          ? racers.map((racer, index) => ({ ...racer, place: index + 1 }))
+          : standings
+
+     useLayoutEffect(() => {
+          const list = leaderboardRef.current
+          if (!list) return
+          const rows = [...list.querySelectorAll<HTMLElement>('[data-racer-id]')]
+          const nextPositions = new Map<string, number>()
+
+          rows.forEach((row) => {
+               const id = row.dataset.racerId
+               if (!id) return
+               const nextTop = row.offsetTop
+               const previousTop = previousRowPositionsRef.current.get(id)
+               nextPositions.set(id, nextTop)
+               if (previousTop === undefined || previousTop === nextTop) return
+
+               row.getAnimations().forEach((animation) => animation.cancel())
+               if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+               row.animate(
+                    [
+                         { transform: `translateY(${previousTop - nextTop}px)` },
+                         { transform: 'translateY(0)' },
+                    ],
+                    { duration: 360, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)' },
+               )
+          })
+
+          previousRowPositionsRef.current = nextPositions
+     }, [liveStandings])
 
      return (
-          <div className="app-shell">
+          <div className={`app-shell ${settingsOpen ? 'settings-open' : ''}`}>
                <header className="topbar">
                     <a className="brand" href="#home" aria-label="Lucky Race home">
                          <span className="brand-mark"><HeartPulse size={22} strokeWidth={2.6} /></span>
@@ -225,9 +250,6 @@ function App() {
                     </a>
                     <div className="topbar-actions">
                          <span className="season-tag"><span className="pulse-dot" /> HOSPITAL RACE DAY</span>
-                         <button className="icon-button" type="button" title={soundOn ? 'Mute sound' : 'Turn sound on'} aria-label={soundOn ? 'Mute sound' : 'Turn sound on'} onClick={() => setSoundOn((on) => !on)}>
-                              {soundOn ? <Volume2 size={19} /> : <VolumeX size={19} />}
-                         </button>
                          <button className="icon-button" type="button" title="Settings" aria-label="Open settings" onClick={() => setSettingsOpen(true)}>
                               <Settings2 size={19} />
                          </button>
@@ -250,7 +272,7 @@ function App() {
                          </div>
                     </section>
 
-                    <section className="game-layout" aria-label="Race setup and track">
+                    <section className="game-layout" aria-label="Live race and leaderboard">
                          <div className="arena-column">
                               <section className="arena-panel">
                                    <div className="arena-heading">
@@ -266,12 +288,6 @@ function App() {
 
                                    <div className="track-frame">
                                         <div className="track-legend"><span><i className="legend-start" /> START</span><span className="track-mode"><Flag size={12} /> {modeName}</span></div>
-                                        <div className="animation-preview-tools">
-                                             <span>ANIMATION PREVIEW</span>
-                                             <div className="animation-preview-switch" role="group" aria-label="Preview character animation">
-                                                  {(['idle', 'run', 'win'] as const).map((state) => <button type="button" key={state} className={previewState === state ? 'selected' : ''} aria-pressed={previewState === state} disabled={isLocked || phase === 'finished'} onClick={() => previewAnimation(state)}>{state.toUpperCase()}</button>)}
-                                             </div>
-                                        </div>
                                         <div className="track-scroll">
                                              <RaceCanvas
                                                   ref={gameRef}
@@ -325,10 +341,6 @@ function App() {
                                                   <RotateCcw size={16} /> RESTART
                                              </button>
                                         </div>
-                                        <label className="speed-control">
-                                             <span><span>SPEED</span><strong>{settings.speed.toFixed(2)}×</strong></span>
-                                             <input type="range" min="0.65" max="1.7" step="0.05" value={settings.speed} onChange={(event) => updateSettings('speed', Number(event.target.value))} aria-label="Race speed" />
-                                        </label>
                                    </div>
                               </section>
 
@@ -347,13 +359,46 @@ function App() {
                               </section>
                          </div>
 
-                         <aside className="setup-panel">
+                         <aside className="leaderboard-panel" aria-live="polite">
+                              <div className="leaderboard-heading">
+                                   <div>
+                                        <div className="section-label"><span className="section-number">LIVE</span> TRACK POSITIONS</div>
+                                        <h2>Leaderboard</h2>
+                                   </div>
+                                   <span className={`leaderboard-live ${phase === 'racing' ? 'is-live' : ''}`}>
+                                        <span className="status-dot" />{phase === 'finished' ? 'FINAL' : phase === 'racing' ? 'LIVE' : phase === 'paused' ? 'PAUSED' : 'READY'}
+                                   </span>
+                              </div>
+                              <div className="leaderboard-list" ref={leaderboardRef}>
+                                   {liveStandings.map((standing) => {
+                                        const character = CHARACTERS.find((entry) => entry.id === standing.characterId) ?? CHARACTERS[0]
+                                        const hasFinished = standing.finished ?? results.some((result) => result.id === standing.id)
+                                        return (
+                                             <div className={`leader-row ${standing.place === 1 ? 'is-first' : ''} ${hasFinished ? 'has-finished' : ''}`} data-racer-id={standing.id} key={standing.id}>
+                                                  <span className={`leader-rank rank-${standing.place <= 3 ? standing.place : 'other'}`}>{formatNumber(standing.place)}</span>
+                                                  <span className="leader-avatar"><img src={character.animations.idle.frames[0]} alt="" /></span>
+                                                  <span className="leader-name" title={standing.name}>{standing.name}</span>
+                                                  <span className="leader-state">{hasFinished ? 'FIN' : phase === 'racing' ? 'RUN' : 'IDLE'}</span>
+                                             </div>
+                                        )
+                                   })}
+                              </div>
+                              <div className="leaderboard-footer">
+                                   <span><span className="track-dot" /> {phase === 'finished' ? 'ALL RACERS FINISHED' : 'RANKS UPDATE LIVE'}</span>
+                                   <span>{racers.length} racers</span>
+                              </div>
+                         </aside>
+
+                         <aside className="setup-panel" role={settingsOpen ? 'dialog' : undefined} aria-modal={settingsOpen || undefined} aria-hidden={!settingsOpen} aria-labelledby="crew-settings-title">
                               <div className="setup-heading">
                                    <div>
-                                        <div className="section-label"><span className="section-number">01</span> RACE CREW</div>
-                                        <h2>Meet the racers</h2>
+                                        <div className="section-label"><span className="section-number">01</span> RACE CREW & SETTINGS</div>
+                                        <h2 id="crew-settings-title">Race setup</h2>
                                    </div>
-                                   <button className="add-button" type="button" title="Add racer" aria-label="Add racer" disabled={racers.length >= 30 || isLocked} onClick={addRacer}><Plus size={19} /></button>
+                                   <div className="settings-panel-actions">
+                                        <button className="add-button" type="button" title="Add racer" aria-label="Add racer" disabled={racers.length >= 30 || isLocked} onClick={addRacer}><Plus size={19} /></button>
+                                        <button className="icon-button" type="button" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={19} /></button>
+                                   </div>
                               </div>
                               <div className="quick-fill" aria-label="Quick fill racers">
                                    <span>QUICK FILL</span>
@@ -411,19 +456,26 @@ function App() {
 
                               <div className="settings-divider" />
                               <div className="race-config-heading"><span className="section-number">02</span><span>RACE SETTINGS</span></div>
-                              <div className="mode-switch" role="group" aria-label="Race mode">
-                                   <button type="button" className={settings.mode === 'distance' ? 'selected' : ''} onClick={() => updateSettings('mode', 'distance')}><Flag size={14} /> Distance</button>
-                                   <button type="button" className={settings.mode === 'timer' ? 'selected' : ''} onClick={() => updateSettings('mode', 'timer')}><Timer size={14} /> Timer</button>
-                              </div>
                               <label className="duration-setting">
-                                   <span>{settings.mode === 'timer' ? 'Timer duration' : 'Race distance'} <strong>{settings.durationSeconds}s</strong></span>
+                                   <span>Race pace <strong>{settings.durationSeconds}s</strong></span>
                                    <input type="range" min="8" max="30" step="1" value={settings.durationSeconds} onChange={(event) => updateSettings('durationSeconds', Number(event.target.value))} />
-                                   <small>{settings.mode === 'timer' ? 'Leader at the buzzer wins.' : 'First across the line wins.'}</small>
+                                   <small>Places count only when a racer crosses the finish line.</small>
+                              </label>
+                              <label className="speed-control modal-speed-control">
+                                   <span><span>RACE SPEED</span><strong>{settings.speed.toFixed(2)}×</strong></span>
+                                   <input type="range" min="0.65" max="1.7" step="0.05" value={settings.speed} onChange={(event) => updateSettings('speed', Number(event.target.value))} aria-label="Race speed" />
                               </label>
                               <label className="seed-input">
                                    <span>RANDOM SEED <small>Optional, for a repeatable result</small></span>
                                    <input value={seed} onChange={(event) => setSeed(event.target.value)} placeholder="Leave blank for a surprise" maxLength={40} disabled={isLocked} />
                               </label>
+
+                              <div className="settings-divider" />
+                              <div className="setting-toggle"><span><strong>Sound effects</strong><small>Countdown and winner cues.</small></span><button type="button" role="switch" aria-label="Sound effects" aria-checked={soundOn} className={`toggle ${soundOn ? 'on' : ''}`} onClick={() => setSoundOn((on) => !on)}><span /></button></div>
+                              <label className="modal-range"><span>Sound volume <strong>{Math.round(settings.volume * 100)}%</strong></span><input type="range" min="0" max="1" step="0.05" value={settings.volume} onChange={(event) => updateSettings('volume', Number(event.target.value))} /></label>
+                              <div className="setting-toggle"><span><strong>Winner confetti</strong><small>Celebrate the finish with a burst of color.</small></span><button type="button" role="switch" aria-label="Winner confetti" aria-checked={settings.confetti} className={`toggle ${settings.confetti ? 'on' : ''}`} onClick={() => updateSettings('confetti', !settings.confetti)}><span /></button></div>
+                              <div className="setting-toggle"><span><strong>Racer names</strong><small>Show names above each character.</small></span><button type="button" role="switch" aria-label="Racer names" aria-checked={settings.showNames} className={`toggle ${settings.showNames ? 'on' : ''}`} onClick={() => updateSettings('showNames', !settings.showNames)}><span /></button></div>
+                              <div className="setting-toggle"><span><strong>Racer numbers</strong><small>Show lane numbers on the track.</small></span><button type="button" role="switch" aria-label="Racer numbers" aria-checked={settings.showNumbers} className={`toggle ${settings.showNumbers ? 'on' : ''}`} onClick={() => updateSettings('showNumbers', !settings.showNumbers)}><span /></button></div>
 
                               <div className="setup-footer">
                                    <span><span className="ready-icon"><Check size={12} /></span> {CHARACTERS.length} character available</span>
@@ -435,18 +487,6 @@ function App() {
                     <footer className="page-footer"><span>MADE FOR BIG CHEERS & LITTLE LUCKY MOMENTS</span><span>LUCKY RACE <span className="footer-cross">+</span></span></footer>
                </main>
 
-               {settingsOpen && (
-                    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false) }}>
-                         <section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-                              <div className="modal-heading"><div><div className="section-label"><span className="section-number">03</span> PREFERENCES</div><h2 id="settings-title">Race settings</h2></div><button className="icon-button" type="button" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={19} /></button></div>
-                              <label className="modal-range"><span>Sound volume <strong>{Math.round(settings.volume * 100)}%</strong></span><input type="range" min="0" max="1" step="0.05" value={settings.volume} onChange={(event) => updateSettings('volume', Number(event.target.value))} /></label>
-                              <div className="setting-toggle"><span><strong>Winner confetti</strong><small>Celebrate the finish with a burst of color.</small></span><button type="button" role="switch" aria-label="Winner confetti" aria-checked={settings.confetti} className={`toggle ${settings.confetti ? 'on' : ''}`} onClick={() => updateSettings('confetti', !settings.confetti)}><span /></button></div>
-                              <div className="setting-toggle"><span><strong>Racer names</strong><small>Show names above each character.</small></span><button type="button" role="switch" aria-label="Racer names" aria-checked={settings.showNames} className={`toggle ${settings.showNames ? 'on' : ''}`} onClick={() => updateSettings('showNames', !settings.showNames)}><span /></button></div>
-                              <div className="setting-toggle"><span><strong>Racer numbers</strong><small>Show lane numbers on the track.</small></span><button type="button" role="switch" aria-label="Racer numbers" aria-checked={settings.showNumbers} className={`toggle ${settings.showNumbers ? 'on' : ''}`} onClick={() => updateSettings('showNumbers', !settings.showNumbers)}><span /></button></div>
-                              <button className="button button-primary modal-done" type="button" onClick={() => setSettingsOpen(false)}>All set</button>
-                         </section>
-                    </div>
-               )}
           </div>
      )
 }

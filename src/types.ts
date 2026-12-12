@@ -22,11 +22,9 @@ export interface CharacterConfig {
      accent: number
 }
 
-export type RaceMode = 'distance' | 'timer'
 export type RacePhase = 'setup' | 'countdown' | 'racing' | 'paused' | 'finished'
 
 export interface RaceSettings {
-     mode: RaceMode
      durationSeconds: number
      speed: number
      showNames: boolean
@@ -40,4 +38,5 @@ export interface RaceResult {
      name: string
      characterId: string
      place: number
+     finished?: boolean
 }
