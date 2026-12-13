@@ -196,6 +196,11 @@ interface RaceDrama {
      overtakeRate: number
 }
 
+interface LateSurge {
+     leaderId: string
+     challengerId: string
+}
+
 export class RaceEngine {
      readonly seed: string
      readonly mode: RaceMode
@@ -211,6 +216,7 @@ export class RaceEngine {
      private readonly previousRanks = new Map<string, number>()
      private readonly tieBreakOrder = new Map<string, number>()
      private readonly earlyLeaderScale: number
+     private lateSurge: LateSurge | null = null
      private quietOvertakeTime = 0
      private drama: RaceDrama = {
           eventChance: 1,
@@ -458,11 +464,12 @@ export class RaceEngine {
           const sprintMultiplier = event === 'final-sprint'
                ? 1 + performance.sprintStrength * (0.72 + latePhase * 0.5)
                : 1
+          const lateSurgeTarget = this.getLateSurgeTargetSpeed(racer)
           const earlyLeaderExhaustion = performance.earlyLeaderStrength > 0
                ? smoothStep(0.2, 0.55, racer.fatigue) * smoothStep(5, 9, stepStart) * 0.55
                : 0
           const normalSpeedLimit = Math.min(
-               performance.maxSpeed * (1.5 + earlyLeaderPhase * 0.75),
+               performance.maxSpeed * (lateSurgeTarget > 0 ? 3.2 : 1.5 + earlyLeaderPhase * 0.75),
                performance.maxSpeed * Math.max(0.72, performanceCurve) * eventSpeedMultiplier * sprintMultiplier,
           )
           const formNoise = randomBetween(random, -1, 1)
@@ -476,13 +483,14 @@ export class RaceEngine {
           const earlyLeaderSpeed = performance.earlyLeaderStrength > 0
                ? this.baseSpeed * (1.05 + earlyLeaderPhase * 2.85 * this.earlyLeaderScale)
                : 0
-          const speedLimit = Math.max(normalSpeedLimit, earlyLeaderSpeed)
+          const speedLimit = Math.max(normalSpeedLimit, earlyLeaderSpeed, lateSurgeTarget * 1.08)
+          const normalTargetSpeed = Math.max(
+               performance.maxSpeed * performanceCurve * racer.form
+                    * (1 - fatiguePenalty - overdriveCost) * sprintMultiplier * eventSpeedMultiplier,
+               earlyLeaderSpeed,
+          ) * (1 - earlyLeaderExhaustion)
           racer.targetSpeed = clamp(
-               Math.max(
-                    performance.maxSpeed * performanceCurve * racer.form
-                         * (1 - fatiguePenalty - overdriveCost) * sprintMultiplier * eventSpeedMultiplier,
-                    earlyLeaderSpeed,
-               ) * (1 - earlyLeaderExhaustion),
+               Math.max(normalTargetSpeed, lateSurgeTarget),
                performance.maxSpeed * 0.38,
                speedLimit,
           )
@@ -620,6 +628,21 @@ export class RaceEngine {
                second.longitudinalPosition - first.longitudinalPosition
                || (this.tieBreakOrder.get(first.racer.id) ?? 0) - (this.tieBreakOrder.get(second.racer.id) ?? 0),
           )
+          const leader = ranked[0]
+          const challenger = ranked[1]
+          const lateStageReached = leader?.position.progress >= 0.78
+               || (this.mode === 'timer' && this.elapsed >= this.durationSeconds * 0.72)
+          if (!this.lateSurge && leader && challenger && !leader.finished && lateStageReached) {
+               this.lateSurge = {
+                    leaderId: leader.racer.id,
+                    challengerId: challenger.racer.id,
+               }
+               challenger.finalSprintAvailable = false
+               leader.finalSprintAvailable = false
+               this.activateEvent(challenger, 'final-sprint', Math.max(10, this.durationSeconds * 0.4))
+               this.activateEvent(leader, 'slowdown', Math.max(2.5, Math.min(4, this.durationSeconds * 0.07)))
+          }
+
           let overtakes = 0
           ranked.forEach((racer, rank) => {
                const previousRank = this.previousRanks.get(racer.racer.id)
@@ -667,6 +690,18 @@ export class RaceEngine {
      private activateEvent(racer: RacerRaceState, event: RaceEvent, duration: number) {
           racer.activeEvent = event
           racer.eventTimeRemaining = duration
+     }
+
+     private getLateSurgeTargetSpeed(racer: RacerRaceState) {
+          if (racer.racer.id !== this.lateSurge?.challengerId) return 0
+          const leader = this.racers.find((candidate) => candidate.racer.id === this.lateSurge?.leaderId)
+          if (!leader || leader.finished) return 0
+
+          const leaderDistance = Math.max(0, this.distance - leader.longitudinalPosition)
+          const leaderTimeToFinish = leaderDistance / Math.max(leader.position.velocity, this.baseSpeed * 0.65)
+          const challengerDistance = Math.max(0, this.distance - racer.longitudinalPosition)
+          const catchTime = Math.max(0.5, leaderTimeToFinish - 0.8)
+          return Math.max(this.baseSpeed * 2.5, (challengerDistance / catchTime) * 1.08)
      }
 }
 

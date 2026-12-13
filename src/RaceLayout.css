@@ -1185,8 +1185,8 @@ select {
      padding: 0;
      overflow: hidden;
      background:
-          linear-gradient(180deg, rgba(24, 152, 202, .56), rgba(171, 230, 240, .54)),
-          #4cbbda;
+          radial-gradient(ellipse at 50% 12%, rgba(255, 215, 120, .18), transparent 38%),
+          linear-gradient(180deg, #163b75 0%, #347ba7 38%, #174164 72%, #081a36 100%);
      border: 0;
      border-radius: 0;
 }

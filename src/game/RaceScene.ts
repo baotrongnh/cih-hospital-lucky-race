@@ -396,9 +396,15 @@ export class RaceScene extends Phaser.Scene {
                .filter((child) => child.getData('track-label'))
                .forEach((child) => child.destroy())
 
-          graphics.fillGradientStyle(0x168fd1, 0x55c5ec, 0xc3f0f8, 0xe7fbff, 1)
+          graphics.fillGradientStyle(0x172b73, 0x3679bd, 0xb9e8f7, 0xf2fbff, 1)
                .fillRect(0, 0, width, height)
-          graphics.fillStyle(0xfff0a8, 0.34).fillCircle(600, 22, 126)
+          graphics.fillStyle(0xffdf8b, 0.2).fillCircle(600, 72, 160)
+          graphics.fillStyle(0xd5f3ff, 0.12)
+               .fillTriangle(600, 142, 230, 0, 424, 0)
+               .fillTriangle(600, 142, 438, 0, 532, 0)
+               .fillTriangle(600, 142, 668, 0, 762, 0)
+               .fillTriangle(600, 142, 776, 0, 970, 0)
+          graphics.fillStyle(0xfff0a8, 0.3).fillCircle(600, 22, 88)
           graphics.fillStyle(0xffffff, 0.3)
                .fillCircle(88, 36, 16).fillCircle(107, 30, 22).fillCircle(132, 38, 17)
                .fillCircle(1074, 40, 15).fillCircle(1094, 33, 22).fillCircle(1118, 41, 16)
@@ -414,28 +420,77 @@ export class RaceScene extends Phaser.Scene {
                     .fillCircle(x + 10 * scale, y - 25 * scale, 8 * scale)
           }
 
-          const drawHospital = (x: number, y: number, buildingWidth: number) => {
+          const drawHospital = (
+               x: number,
+               y: number,
+               buildingWidth: number,
+               department: string,
+               accent: number,
+               icon: 'aesthetic' | 'anesthesia',
+          ) => {
                graphics.fillStyle(0x1767a0, 0.22).fillRoundedRect(x - 4, y + 6, buildingWidth + 8, 74, 8)
                graphics.fillGradientStyle(0xffffff, 0xf2fbff, 0xd7f0fa, 0xc3e6f4, 1)
                     .fillRoundedRect(x, y, buildingWidth, 74, 8)
                graphics.fillStyle(0x3baddb, 1).fillRoundedRect(x, y, buildingWidth, 9, 5)
                graphics.fillStyle(0x2686b7, 1).fillRect(x + 7, y + 11, buildingWidth - 14, 2)
-               const columns = Math.floor((buildingWidth - 76) / 28)
-               for (let index = 0; index < columns; index += 1) {
-                    const windowX = x + 64 + index * 28
-                    graphics.fillStyle(0x75c9e6, 1).fillRoundedRect(windowX, y + 20, 19, 18, 3)
-                    graphics.fillStyle(0xb6e9f4, 1).fillRoundedRect(windowX + 3, y + 22, 5, 14, 2)
-                    graphics.fillStyle(0x75c9e6, 1).fillRoundedRect(windowX, y + 45, 19, 17, 3)
-               }
-               graphics.fillStyle(0xffffff, 1).fillRoundedRect(x + 13, y + 16, 40, 47, 6)
-               graphics.fillStyle(0xe64c5d, 1)
-                    .fillRoundedRect(x + 29, y + 22, 9, 34, 3)
-                    .fillRoundedRect(x + 17, y + 34, 33, 9, 3)
+               graphics.fillStyle(0x75c9e6, 1)
+                    .fillRoundedRect(x + 10, y + 21, 20, 17, 3)
+                    .fillRoundedRect(x + 10, y + 46, 20, 16, 3)
+                    .fillRoundedRect(x + buildingWidth - 30, y + 21, 20, 17, 3)
+                    .fillRoundedRect(x + buildingWidth - 30, y + 46, 20, 16, 3)
+               graphics.fillStyle(0xb6e9f4, 1)
+                    .fillRoundedRect(x + 13, y + 23, 5, 13, 2)
+                    .fillRoundedRect(x + buildingWidth - 27, y + 23, 5, 13, 2)
                graphics.fillStyle(0x12538a, 1).fillRoundedRect(x + 11, y + 65, buildingWidth - 22, 5, 2)
+
+               const panelX = x + 36
+               const panelY = y + 13
+               const panelWidth = buildingWidth - 72
+               const panelHeight = 49
+               const iconX = panelX + 25
+               const iconY = panelY + panelHeight / 2
+               graphics.fillStyle(0x1767a0, 0.16).fillRoundedRect(panelX + 2, panelY + 3, panelWidth, panelHeight, 9)
+               graphics.fillStyle(0xffffff, 0.98).fillRoundedRect(panelX, panelY, panelWidth, panelHeight, 9)
+               graphics.lineStyle(2, accent, 0.9).strokeRoundedRect(panelX, panelY, panelWidth, panelHeight, 9)
+               graphics.fillStyle(accent, 1).fillCircle(iconX, iconY, 17)
+               graphics.lineStyle(1.8, 0xffffff, 1)
+               if (icon === 'aesthetic') {
+                    graphics.lineBetween(iconX - 5, iconY - 11, iconX + 3, iconY - 10)
+                         .lineBetween(iconX + 3, iconY - 10, iconX + 8, iconY - 5)
+                         .lineBetween(iconX + 8, iconY - 5, iconX + 6, iconY - 1)
+                         .lineBetween(iconX + 6, iconY - 1, iconX + 10, iconY + 2)
+                         .lineBetween(iconX + 10, iconY + 2, iconX + 5, iconY + 5)
+                         .lineBetween(iconX + 5, iconY + 5, iconX + 4, iconY + 9)
+                         .lineBetween(iconX + 4, iconY + 9, iconX - 3, iconY + 11)
+                         .lineBetween(iconX - 3, iconY + 11, iconX - 8, iconY + 5)
+                         .lineBetween(iconX - 8, iconY + 5, iconX - 8, iconY - 4)
+                         .lineBetween(iconX - 8, iconY - 4, iconX - 5, iconY - 11)
+                    graphics.fillStyle(0xffef9c, 1)
+                         .fillTriangle(iconX - 11, iconY - 14, iconX - 8, iconY - 20, iconX - 5, iconY - 14)
+                         .fillTriangle(iconX - 13, iconY - 12, iconX - 7, iconY - 9, iconX - 13, iconY - 6)
+               } else {
+                    graphics.lineStyle(1.8, 0xffffff, 1).strokeRoundedRect(iconX - 11, iconY - 9, 22, 17, 2)
+                    graphics.lineBetween(iconX, iconY + 8, iconX, iconY + 12)
+                         .lineBetween(iconX - 6, iconY + 12, iconX + 6, iconY + 12)
+                         .lineBetween(iconX - 8, iconY, iconX - 4, iconY)
+                         .lineBetween(iconX - 4, iconY, iconX - 1, iconY - 5)
+                         .lineBetween(iconX - 1, iconY - 5, iconX + 2, iconY + 5)
+                         .lineBetween(iconX + 2, iconY + 5, iconX + 5, iconY)
+                         .lineBetween(iconX + 5, iconY, iconX + 8, iconY)
+               }
+
+               this.add.text(scaleX(panelX + 52 + (panelWidth - 58) / 2), iconY, department, {
+                    fontFamily: '"Segoe UI", Arial, sans-serif',
+                    fontSize: '12px',
+                    fontStyle: 'bold',
+                    color: '#17395e',
+                    align: 'center',
+                    lineSpacing: 1,
+               }).setOrigin(0.5).setDepth(1).setData('track-label', true)
           }
 
-          drawHospital(24, 52, 310)
-          drawHospital(866, 52, 310)
+          drawHospital(24, 52, 310, 'KHOA THẨM MỸ &\nY HỌC TÁI TẠO', 0x159c85, 'aesthetic')
+          drawHospital(866, 52, 310, 'KHOA GÂY MÊ\nHỒI SỨC', 0x2167a2, 'anesthesia')
           drawTree(50, 138, 0.78)
           drawTree(1150, 138, 0.82)
           drawTree(348, 139, 0.48)
@@ -485,56 +540,84 @@ export class RaceScene extends Phaser.Scene {
 
           graphics.fillStyle(0x062452, 0.36).fillRoundedRect(boardX + 2, top + 8, boardWidth, boardBottom - top, 24)
           graphics.fillStyle(0x00b8ed, 0.27).fillRoundedRect(boardX - 5, top - 7, boardWidth + 10, boardBottom - top + 13, 24)
-          graphics.fillGradientStyle(0x062b62, 0x0c4385, 0x082a60, 0x051f50, 1)
+          graphics.fillGradientStyle(0x102e5c, 0x173b6d, 0x07172f, 0x0b2444, 1)
                .fillRoundedRect(boardX, top - 3, boardWidth, boardBottom - top + 4, 21)
-          graphics.lineStyle(8, 0x28c9f0, 0.24).strokeRoundedRect(boardX + 2, top - 1, boardWidth - 4, boardBottom - top, 18)
-          graphics.lineStyle(3, 0x9befff, 0.96).strokeRoundedRect(boardX + 4, top + 1, boardWidth - 8, boardBottom - top - 4, 16)
-          graphics.lineStyle(1.5, 0xffd45e, 0.9).strokeRoundedRect(boardX + 10, top + 7, boardWidth - 20, boardBottom - top - 16, 11)
+          graphics.lineStyle(11, 0x19c9ff, 0.2).strokeRoundedRect(boardX + 2, top - 1, boardWidth - 4, boardBottom - top, 18)
+          graphics.lineStyle(3, 0x9befff, 0.9).strokeRoundedRect(boardX + 4, top + 1, boardWidth - 8, boardBottom - top - 4, 16)
+          graphics.lineStyle(1.5, 0xffd45e, 0.78).strokeRoundedRect(boardX + 10, top + 7, boardWidth - 20, boardBottom - top - 16, 11)
 
-          const poolX = this.trackLeft + 12
-          const poolY = top + 12
-          const poolWidth = width - poolX - this.trackRight - 12
-          const poolHeight = boardBottom - poolY - 16
-          graphics.fillStyle(0x042550, 0.32).fillRoundedRect(poolX - 3, poolY + 4, poolWidth + 6, poolHeight + 2, 20)
-          graphics.fillGradientStyle(0x71dce2, 0x27b8d7, 0x117cae, 0x0a659b, 1)
-               .fillRoundedRect(poolX, poolY, poolWidth, poolHeight, 18)
-          graphics.fillStyle(0xb9f8f2, 0.17).fillRoundedRect(poolX + 4, poolY + 4, poolWidth - 8, poolHeight * 0.28, 15)
-          graphics.lineStyle(2, 0xc3fbf5, 0.9).strokeRoundedRect(poolX + 1, poolY + 1, poolWidth - 2, poolHeight - 2, 17)
+          const surfaceX = this.trackLeft + 12
+          const surfaceY = top + 12
+          const surfaceWidth = width - surfaceX - this.trackRight - 12
+          const surfaceHeight = boardBottom - surfaceY - 16
+          graphics.fillStyle(0x042550, 0.32).fillRoundedRect(surfaceX - 3, surfaceY + 4, surfaceWidth + 6, surfaceHeight + 2, 20)
+          graphics.fillGradientStyle(0x1c4777, 0x1a3e6c, 0x0b1c38, 0x102b4d, 1)
+               .fillRoundedRect(surfaceX, surfaceY, surfaceWidth, surfaceHeight, 18)
+          graphics.fillStyle(0x8bdfff, 0.07).fillRoundedRect(surfaceX + 4, surfaceY + 4, surfaceWidth - 8, surfaceHeight * 0.26, 15)
+          graphics.lineStyle(2, 0x83dff5, 0.64).strokeRoundedRect(surfaceX + 1, surfaceY + 1, surfaceWidth - 2, surfaceHeight - 2, 17)
 
-          for (let index = 0; index < 106; index += 1) {
-               const rippleX = poolX + 24 + ((index * 113) % (poolWidth - 72))
-               const rippleY = poolY + 18 + ((index * 67) % (poolHeight - 36))
-               const rippleLength = 9 + (index % 4) * 5
-               graphics.lineStyle(index % 3 === 0 ? 1.5 : 1, index % 2 === 0 ? 0xe4ffff : 0x6de5f0, 0.19)
-                    .lineBetween(rippleX, rippleY, rippleX + rippleLength, rippleY - (index % 3))
+          for (let index = 0; index < 58; index += 1) {
+               const dashX = surfaceX + 18 + ((index * 137) % (surfaceWidth - 88))
+               const dashY = surfaceY + 18 + ((index * 71) % (surfaceHeight - 36))
+               const dashLength = 14 + (index % 5) * 7
+               graphics.lineStyle(index % 4 === 0 ? 1.5 : 1, index % 2 === 0 ? 0x8ceaff : 0xffffff, 0.12)
+                    .lineBetween(dashX, dashY, dashX + dashLength, dashY)
           }
 
-          const waterTop = poolY + 8
-          const waterBottom = poolY + poolHeight - 8
+          const surfaceTop = surfaceY + 8
+          const surfaceBottom = surfaceY + surfaceHeight - 8
           const sceneScale = RACE_SCENE_WIDTH / DESIGN_WIDTH
           const startLine = this.startLineX / sceneScale
           const finishLine = this.finishLineX / sceneScale
-          graphics.fillStyle(0xffd14c, 0.22).fillRoundedRect(startLine - 8, waterTop, 16, waterBottom - waterTop, 7)
-          graphics.fillStyle(0xffe083, 0.92).fillRoundedRect(startLine - 2, waterTop, 4, waterBottom - waterTop, 2)
+          const horizonY = (surfaceTop + surfaceBottom) / 2
+          graphics.fillStyle(0x5edfff, 0.055).fillTriangle(
+               surfaceX + 8, surfaceTop,
+               finishLine - 14, horizonY,
+               surfaceX + 8, surfaceBottom,
+          )
+          for (let index = 0; index <= 8; index += 1) {
+               const startY = surfaceTop + 12 + ((surfaceBottom - surfaceTop - 24) * index) / 8
+               const finishY = horizonY + (startY - horizonY) * 0.08
+               graphics.lineStyle(index === 4 ? 1.5 : 1, index % 2 === 0 ? 0x8ceaff : 0xf3cb72, index === 4 ? 0.2 : 0.13)
+                    .lineBetween(surfaceX + 8, startY, finishLine - 14, finishY)
+          }
+          graphics.fillStyle(0xffd14c, 0.22).fillRoundedRect(startLine - 8, surfaceTop, 16, surfaceBottom - surfaceTop, 7)
+          graphics.fillStyle(0xffe083, 0.92).fillRoundedRect(startLine - 2, surfaceTop, 4, surfaceBottom - surfaceTop, 2)
 
           const checkerSize = 12
           const finishWidth = checkerSize * 2
-          graphics.fillStyle(0xf4fbff, 0.98).fillRect(finishLine - finishWidth / 2, waterTop, finishWidth, waterBottom - waterTop)
-          for (let row = 0; row < Math.ceil((waterBottom - waterTop) / checkerSize); row += 1) {
+          graphics.fillStyle(0x20d7ff, 0.2).fillRoundedRect(finishLine - 10, surfaceTop - 5, 20, surfaceBottom - surfaceTop + 10, 8)
+          graphics.lineStyle(7, 0x38dfff, 0.44)
+               .lineBetween(finishLine - 9, surfaceTop - 5, finishLine - 9, surfaceBottom + 5)
+               .lineBetween(finishLine + 9, surfaceTop - 5, finishLine + 9, surfaceBottom + 5)
+          graphics.lineStyle(3, 0xffd45e, 0.95)
+               .lineBetween(finishLine - 11, surfaceTop - 5, finishLine + 11, surfaceTop - 5)
+               .lineBetween(finishLine - 11, surfaceBottom + 5, finishLine + 11, surfaceBottom + 5)
+          graphics.fillStyle(0xf4fbff, 0.98).fillRect(finishLine - finishWidth / 2, surfaceTop, finishWidth, surfaceBottom - surfaceTop)
+          for (let row = 0; row < Math.ceil((surfaceBottom - surfaceTop) / checkerSize); row += 1) {
                for (let column = 0; column < 2; column += 1) {
                     if ((row + column) % 2 === 0) {
                          graphics.fillStyle(0x08305e, 1).fillRect(
                               finishLine - finishWidth / 2 + column * checkerSize,
-                              waterTop + row * checkerSize,
+                              surfaceTop + row * checkerSize,
                               checkerSize,
-                              Math.min(checkerSize, waterBottom - (waterTop + row * checkerSize)),
+                              Math.min(checkerSize, surfaceBottom - (surfaceTop + row * checkerSize)),
                          )
                     }
                }
           }
           graphics.lineStyle(2, 0xffd45e, 0.95)
-               .lineBetween(finishLine - finishWidth / 2 - 2, waterTop, finishLine - finishWidth / 2 - 2, waterBottom)
-               .lineBetween(finishLine + finishWidth / 2 + 2, waterTop, finishLine + finishWidth / 2 + 2, waterBottom)
+               .lineBetween(finishLine - finishWidth / 2 - 2, surfaceTop, finishLine - finishWidth / 2 - 2, surfaceBottom)
+               .lineBetween(finishLine + finishWidth / 2 + 2, surfaceTop, finishLine + finishWidth / 2 + 2, surfaceBottom)
+          graphics.fillStyle(0x09234c, 0.94).fillRoundedRect(finishLine - 34, surfaceTop - 25, 68, 18, 7)
+          graphics.lineStyle(1.5, 0xffd45e, 0.95).strokeRoundedRect(finishLine - 34, surfaceTop - 25, 68, 18, 7)
+          this.add.text(scaleX(finishLine), surfaceTop - 16, 'FINISH', {
+               fontFamily: '"Segoe UI", Arial, sans-serif',
+               fontSize: '9px',
+               fontStyle: 'bold',
+               color: '#fff2b0',
+               letterSpacing: 0.8,
+          }).setOrigin(0.5).setDepth(2).setData('track-label', true)
 
           graphics.fillStyle(0xf7fbff, 0.94).fillRect(0, height - 13, width, 13)
           const tileWidth = 22
