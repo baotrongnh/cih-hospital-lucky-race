@@ -33,11 +33,41 @@ const makeId = () =>
           ? crypto.randomUUID()
           : `${Date.now()}-${Math.random().toString(36).slice(2)}`
 
-const createRacer = (name: string): Racer => ({ id: makeId(), name, characterId: CHARACTERS[0].id })
+const getBalancedCharacterIds = (count: number, existing: Racer[] = []) => {
+     const usage = CHARACTERS.map((character) => ({
+          id: character.id,
+          count: existing.filter((racer) => racer.characterId === character.id).length,
+     }))
+     const ids: string[] = []
 
-const initialRacers = ['Y tá An', 'Bác sĩ Bình', 'Bé Bông', 'Minh Anh', 'Hoàng Nam', 'Gia Hân'].map(createRacer)
+     for (let index = 0; index < count; index += 1) {
+          const minimum = Math.min(...usage.map((character) => character.count))
+          const candidates = usage.filter((character) => character.count === minimum)
+          const selected = candidates[Math.floor(Math.random() * candidates.length)]
+          ids.push(selected.id)
+          selected.count += 1
+     }
+
+     return ids
+}
+
+const createRacers = (names: string[], existing: Racer[] = []): Racer[] => {
+     const characterIds = getBalancedCharacterIds(names.length, existing)
+     return names.map((name, index) => ({
+          id: makeId(),
+          name,
+          characterId: characterIds[index],
+     }))
+}
 
 const formatNumber = (number: number) => String(number).padStart(2, '0')
+const defaultRacerNames = ['Y tá An', 'Bác sĩ Bình', 'Bé Bông', 'Minh Anh', 'Hoàng Nam', 'Gia Hân']
+const initialRacers = createRacers(
+     Array.from(
+          { length: CHARACTERS.length },
+          (_, index) => defaultRacerNames[index] ?? `Tay đua ${formatNumber(index + 1)}`,
+     ),
+)
 const MAX_RACERS = 100
 
 function WinnerCharacter({ racer }: { racer: Racer }) {
@@ -60,6 +90,8 @@ function WinnerCharacter({ racer }: { racer: Racer }) {
 function App() {
      const gameRef = useRef<RaceCanvasHandle>(null)
      const audioContextRef = useRef<AudioContext | null>(null)
+     const musicRef = useRef<HTMLAudioElement>(null)
+     const victorySoundRef = useRef<HTMLAudioElement>(null)
      const [racers, setRacers] = useState<Racer[]>(initialRacers)
      const [phase, setPhase] = useState<RacePhase>('setup')
      const [countdown, setCountdown] = useState('')
@@ -83,22 +115,63 @@ function App() {
           volume: 0.55,
      })
 
-     const playCue = (cue: 'countdown' | 'go' | 'winner') => {
+     const playMusic = () => {
+          const music = musicRef.current
+          if (!music || !soundOn || settings.volume <= 0) return
+          music.volume = settings.volume
+          music.muted = false
+          void music.play().catch((error: unknown) => {
+               console.error('Unable to play race music:', error)
+          })
+     }
+
+     const playVictorySound = () => {
+          const victorySound = victorySoundRef.current
+          if (!victorySound || !soundOn || settings.volume <= 0) return
+          victorySound.currentTime = 0
+          victorySound.volume = settings.volume
+          victorySound.muted = false
+          void victorySound.play().catch((error: unknown) => {
+               console.error('Unable to play victory sound:', error)
+          })
+     }
+
+     useEffect(() => {
+          const music = musicRef.current
+          const victorySound = victorySoundRef.current
+          if (music) {
+               music.volume = settings.volume
+               music.muted = !soundOn || settings.volume <= 0
+
+               if (phase === 'paused' || phase === 'finished' || phase === 'setup') {
+                    music.pause()
+                    if (phase !== 'paused') music.currentTime = 0
+               } else if (soundOn && settings.volume > 0 && music.paused) {
+                    playMusic()
+               }
+          }
+          if (victorySound) {
+               victorySound.volume = settings.volume
+               victorySound.muted = !soundOn || settings.volume <= 0
+          }
+     }, [phase, settings.volume, soundOn])
+
+     const playCue = (cue: 'countdown' | 'go') => {
           if (!soundOn || settings.volume <= 0) return
           const AudioContextClass = window.AudioContext ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
           if (!AudioContextClass) return
           const context = audioContextRef.current ?? new AudioContextClass()
           audioContextRef.current = context
           if (context.state === 'suspended') void context.resume()
-          const frequencies = cue === 'winner' ? [523.25, 659.25, 783.99] : cue === 'go' ? [659.25] : [440]
+          const frequencies = cue === 'go' ? [659.25] : [440]
           frequencies.forEach((frequency, index) => {
                const oscillator = context.createOscillator()
                const gain = context.createGain()
                const startAt = context.currentTime + index * 0.11
-               oscillator.type = cue === 'winner' ? 'triangle' : 'sine'
+               oscillator.type = 'sine'
                oscillator.frequency.value = frequency
                gain.gain.setValueAtTime(settings.volume * 0.14, startAt)
-               gain.gain.exponentialRampToValueAtTime(0.001, startAt + (cue === 'winner' ? 0.34 : 0.16))
+               gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.16)
                oscillator.connect(gain)
                gain.connect(context.destination)
                oscillator.start(startAt)
@@ -117,7 +190,11 @@ function App() {
                setResults(nextResults)
                setRaceSeed(nextSeed)
                setCountdown('')
-               playCue('winner')
+               if (musicRef.current) {
+                    musicRef.current.pause()
+                    musicRef.current.currentTime = 0
+               }
+               playVictorySound()
           },
           onSeed: setRaceSeed,
      }
@@ -131,7 +208,7 @@ function App() {
           const parsedCount = Number.isFinite(count) ? Math.floor(count) : 2
           const boundedCount = Math.max(2, Math.min(MAX_RACERS, parsedCount))
           setCustomCount(String(boundedCount))
-          setRacers(Array.from({ length: boundedCount }, (_, index) => createRacer(`Tay đua ${formatNumber(index + 1)}`)))
+          setRacers(createRacers(Array.from({ length: boundedCount }, (_, index) => `Tay đua ${formatNumber(index + 1)}`)))
           setResults([])
           setPhase('setup')
           gameRef.current?.resetRace()
@@ -139,7 +216,10 @@ function App() {
 
      const addRacer = () => {
           if (racers.length >= MAX_RACERS) return
-          setRacers((current) => [...current, createRacer(`Tay đua ${formatNumber(current.length + 1)}`)])
+          setRacers((current) => [
+               ...current,
+               ...createRacers([`Tay đua ${formatNumber(current.length + 1)}`], current),
+          ])
      }
 
      const updateRacer = (id: string, patch: Partial<Racer>) => {
@@ -159,15 +239,19 @@ function App() {
      const applyNames = () => {
           const names = namesToImport.split(/\r?\n/).map((name) => name.trim()).filter(Boolean).slice(0, MAX_RACERS)
           if (names.length === 0) return
-          setRacers((current) => names.map((name, index) => ({
-               ...(current[index] ?? createRacer(name)),
-               name: name.slice(0, 28),
-          })))
+          setRacers((current) => {
+               const added = createRacers(names.slice(current.length), current)
+               return names.map((name, index) => ({
+                    ...(current[index] ?? added[index - current.length]),
+                    name: name.slice(0, 28),
+               }))
+          })
           setNamesToImport('')
      }
 
      const startRace = (racersForRace = racers) => {
           if (!ready || racersForRace.length < 2) return
+          playMusic()
           const raceRacers = racersForRace.map((racer, index) => ({
                ...racer,
                name: racer.name.trim() || `Tay đua ${formatNumber(index + 1)}`,
@@ -214,10 +298,10 @@ function App() {
      }
 
      const randomAssign = () => {
-          setRacers((current) => current.map((racer) => ({
-               ...racer,
-               characterId: CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)].id,
-          })))
+          setRacers((current) => {
+               const characterIds = getBalancedCharacterIds(current.length)
+               return current.map((racer, index) => ({ ...racer, characterId: characterIds[index] }))
+          })
      }
 
      const pauseOrResume = () => gameRef.current?.togglePause()
@@ -231,6 +315,17 @@ function App() {
 
      return (
           <div className={`app-shell ${crewOpen ? 'crew-open' : ''}`}>
+               <audio
+                    ref={musicRef}
+                    src="/assets/audio/Subway%20Surfers%20Theme%20%28Deep%20House%20Remix%29%20-%20Memnicus.mp3"
+                    loop
+                    preload="auto"
+               />
+               <audio
+                    ref={victorySoundRef}
+                    src="/assets/audio/Victory%20Sound%20Effect%20-%20Der%20Test.mp3"
+                    preload="auto"
+               />
                <header className="topbar">
                     <a className="brand" href="#home" aria-label="Trang chủ Đường đua may mắn">
                          <img className="brand-logo" src="/assets/logo.png" alt="" />

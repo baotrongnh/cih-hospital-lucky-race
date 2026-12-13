@@ -35,8 +35,7 @@ export interface StartRaceOptions {
 interface Runner {
      racer: Racer
      image: Phaser.GameObjects.Sprite
-     trail: Phaser.GameObjects.Ellipse
-     shadow: Phaser.GameObjects.Ellipse
+     trail: Phaser.GameObjects.Graphics
      label: Phaser.GameObjects.Text
      numberLabel: Phaser.GameObjects.Text
      simulation: RacerRaceState | null
@@ -107,6 +106,14 @@ export class RaceScene extends Phaser.Scene {
      }
 
      create() {
+          const renderScale = this.scale.width / RACE_SCENE_WIDTH
+          this.cameras.main
+               .setViewport(0, 0, this.scale.width, this.scale.height)
+               .setZoom(renderScale)
+               .setScroll(
+                    (RACE_SCENE_WIDTH - this.scale.width) / 2,
+                    (RACE_SCENE_HEIGHT - this.scale.height) / 2,
+               )
           this.trackGraphics = this.add.graphics()
                .setScale(RACE_SCENE_WIDTH / DESIGN_WIDTH, 1)
                .setDepth(-10)
@@ -306,10 +313,9 @@ export class RaceScene extends Phaser.Scene {
                     simulation.position.lateralVelocity = 0
                }
           })
-          this.runners.forEach(({ image, trail, shadow, label, numberLabel }) => {
+          this.runners.forEach(({ image, trail, label, numberLabel }) => {
                image.destroy()
                trail.destroy()
-               shadow.destroy()
                label.destroy()
                numberLabel.destroy()
           })
@@ -320,11 +326,9 @@ export class RaceScene extends Phaser.Scene {
                const startY = simulation
                     ? this.getRunnerY(simulation.position.lateralOffset)
                     : this.getRunnerY(lateralOffsets[index])
-               const trail = this.add.ellipse(startX - 19, startY + 9, 29, 8, 0x9ff5ff, 0.72)
+               const trail = this.add.graphics()
                     .setDepth(3 + startY / 1000)
                     .setVisible(false)
-               const shadow = this.add.ellipse(startX, startY + 17, 40, 13, 0x043a58, 0.3)
-                    .setDepth(2 + startY / 1000)
                const image = this.add.sprite(startX, startY, `${character.id}-idle-0`)
                     .setDisplaySize(this.racerSize, this.racerSize)
                     .setDepth(4 + startY / 1000)
@@ -350,7 +354,6 @@ export class RaceScene extends Phaser.Scene {
                     racer,
                     image,
                     trail,
-                    shadow,
                     label,
                     numberLabel,
                     simulation,
@@ -657,13 +660,28 @@ export class RaceScene extends Phaser.Scene {
                )
                runner.trail
                     .setVisible(trailVisible)
-                    .setPosition(runner.positionX - 18 - velocityRatio * 13, runner.positionY + 9)
+                    .setPosition(runner.positionX, runner.positionY + bounce - 12)
                     .setDepth(3 + runner.positionY / 1000)
-                    .setScale(0.7 + velocityRatio * 0.45, 0.7 + velocityRatio * 0.25)
-                    .setAlpha(activeEvent === 'final-sprint' || runner.overtakingUntil > this.raceClock ? 0.9 : 0.55)
-               runner.shadow
-                    .setPosition(runner.positionX, runner.positionY + 17)
-                    .setDepth(2 + runner.positionY / 1000)
+               if (trailVisible) {
+                    const trailLength = 38 + velocityRatio * 40
+                    const pulse = 0.82 + Math.sin(this.raceClock * 18 + runner.wobble) * 0.18
+                    const boosted = activeEvent === 'final-sprint' || runner.overtakingUntil > this.raceClock
+                    const trailGlow = boosted ? 0.42 : 0.32
+                    runner.trail
+                         .clear()
+                         .lineStyle(12, 0x28d9f4, trailGlow * pulse)
+                         .lineBetween(-trailLength, -3, -12, -6)
+                         .lineStyle(5, 0x6cecff, 0.82 * pulse)
+                         .lineBetween(-trailLength, -3, -12, -6)
+                         .lineStyle(2, 0xf3ffff, 0.98 * pulse)
+                         .lineBetween(-trailLength + 5, -3, -17, -6)
+                         .lineStyle(3, 0x91f5ff, 0.78 * pulse)
+                         .lineBetween(-trailLength * 0.76, -17, -22, -8)
+                         .lineStyle(1.5, 0xffffff, 0.92 * pulse)
+                         .lineBetween(-trailLength * 0.76, -17, -25, -9)
+                         .lineStyle(2.5, 0x43dff6, 0.72 * pulse)
+                         .lineBetween(-trailLength * 0.62, 12, -21, 4)
+               }
                runner.image.setRotation(racerFrozen ? 0 : Math.sin(this.raceClock * 3 + runner.wobble) * (racerRunning ? 0.08 : 0.012))
                const squash = racerFrozen ? 1 : 1 + Math.sin(this.raceClock * 9 + runner.wobble) * (racerRunning ? 0.065 : 0.007)
                runner.image.setScale(runner.baseScaleX * squash, runner.baseScaleY / squash)

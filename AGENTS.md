@@ -20,7 +20,7 @@ The app is a client-side React 19 + TypeScript + Vite application. Phaser 3 rend
 
 ## Runtime flow
 
-1. `App` creates the initial roster and owns the UI state. The default race has six entrants; organizers can add/remove/reorder them, quickly populate 5/10/20/30/100 entrants, or paste names.
+1. `App` creates the initial roster and owns the UI state. The default race has one entrant per character in the catalogue; organizers can add/remove/reorder them, quickly populate 5/10/20/30/100 entrants, or paste names.
 2. `RaceCanvas` creates one Phaser `RaceScene` and routes callbacks through refs so React state updates do not require recreating the game.
 3. Starting a race passes the roster, mode, duration, display options and optional seed to `RaceScene`.
 4. `RaceScene` makes a fresh seed when none was supplied, creates a `RaceEngine`, and displays a 3-2-1 countdown. Every racer begins on the same horizontal start line (X is longitudinal); seeded lateral offsets distribute the field across the full track width (Y).
@@ -45,8 +45,10 @@ The app is a client-side React 19 + TypeScript + Vite application. Phaser 3 rend
 ## Rendering and assets
 
 - Character animation frames are loaded by `RaceScene.preload()` from the manifest in `src/data/characters.ts`. Frame paths are public URLs beginning with `/assets/characters/`.
-- The current character catalogue contains one ambulance character. Multiple entrants therefore share the same art but differ in their names, simulation profile, movement and animation phase.
+- The character catalogue contains ambulance, doctor, nurse, oxygen-tank, capsule, mask, stethoscope, vaccine-vial, wheelchair and syringe characters. Racers are randomly assigned from the least-used characters to keep roster counts balanced; organizers can still change an individual choice.
+- Character animation frames are individual transparent 320×320 PNG files under `public/assets/characters/{ambulance,doctor,nurse,oxygen-tank,capsule,mask,stethoscope,vaccine-vial,wheelchair,syringe}/{idle,run,win}/`. Doctor, nurse, oxygen-tank, capsule, mask, stethoscope, vaccine-vial, wheelchair and syringe win animations have six, six, five, six, six, six, seven, six and six frames, respectively.
 - Keep sprite aspect ratio and the existing 320×320 source frames. Do not downscale the asset files or make racer size depend on entrant count. Favor native/near-native canvas sizing and smooth browser interpolation over pixel-art rendering.
+- `RaceCanvas` scales the backing canvas to the estimated physical display resolution (device-pixel ratio × CSS display scale), capped at 2×. `RaceScene` zooms its camera by the same factor and offsets its scroll so the world origin stays anchored; keep all world coordinates at the original 1,400×620 size when changing canvas resolution or scene dimensions.
 - The scene background is rendered by `drawPremiumTrack()`. It is one shared free-form racing surface with no lanes; do not introduce row/lane-based positions.
 - Track geometry has a 1,200-unit design width. The graphics object scales to the 1,400-unit scene width; scene-world X positions (including the shared start/finish lines and centered sign text) must use that same scale.
 

@@ -55,6 +55,16 @@ const RaceCanvas = forwardRef<RaceCanvasHandle, RaceCanvasProps>(function RaceCa
                          import('./RaceScene'),
                     ])
                     if (disposed) return
+                    const displayWidth = Math.min(
+                         host.clientWidth || window.innerWidth,
+                         Math.max(1, window.innerHeight - 132) * RACE_SCENE_WIDTH / RACE_SCENE_HEIGHT,
+                    )
+                    const renderScale = Math.max(
+                         1,
+                         Math.min(2, displayWidth / RACE_SCENE_WIDTH * (window.devicePixelRatio || 1)),
+                    )
+                    const renderWidth = Math.round(RACE_SCENE_WIDTH * renderScale)
+                    const renderHeight = Math.round(RACE_SCENE_HEIGHT * renderScale)
                     const scene = new RaceScene((readyScene) => {
                          if (disposed) return
                          sceneRef.current = readyScene
@@ -73,13 +83,13 @@ const RaceCanvas = forwardRef<RaceCanvasHandle, RaceCanvasProps>(function RaceCa
                     })
                     game = new Phaser.Game({
                          type: Phaser.AUTO,
-                         width: RACE_SCENE_WIDTH,
-                         height: RACE_SCENE_HEIGHT,
+                         width: renderWidth,
+                         height: renderHeight,
                          parent: host,
                          backgroundColor: '#eaf8ff',
                          transparent: false,
                          render: { antialias: true, roundPixels: false },
-                         scale: { mode: Phaser.Scale.NONE, width: RACE_SCENE_WIDTH, height: RACE_SCENE_HEIGHT },
+                         scale: { mode: Phaser.Scale.NONE, width: renderWidth, height: renderHeight },
                          scene: [scene],
                     })
                } catch (error) {
