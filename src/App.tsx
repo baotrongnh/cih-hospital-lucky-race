@@ -61,14 +61,15 @@ const createRacers = (names: string[], existing: Racer[] = []): Racer[] => {
 }
 
 const formatNumber = (number: number) => String(number).padStart(2, '0')
+const defaultRacerName = (number: number) => `Tay đua số ${number}`
 const defaultRacerNames = ['Y tá An', 'Bác sĩ Bình', 'Bé Bông', 'Minh Anh', 'Hoàng Nam', 'Gia Hân']
 const initialRacers = createRacers(
      Array.from(
           { length: CHARACTERS.length },
-          (_, index) => defaultRacerNames[index] ?? `Tay đua ${formatNumber(index + 1)}`,
+          (_, index) => defaultRacerNames[index] ?? defaultRacerName(index + 1),
      ),
 )
-const MAX_RACERS = 100
+const MAX_RACERS = 200
 
 function WinnerCharacter({ racer }: { racer: Racer }) {
      const character = getCharacter(racer.characterId)
@@ -102,6 +103,7 @@ function App() {
      const [soundOn, setSoundOn] = useState(true)
      const [settingsOpen, setSettingsOpen] = useState(false)
      const [crewOpen, setCrewOpen] = useState(false)
+     const [racerSearch, setRacerSearch] = useState('')
      const [namesToImport, setNamesToImport] = useState('')
      const [customCount, setCustomCount] = useState(String(initialRacers.length))
      const [copied, setCopied] = useState(false)
@@ -208,7 +210,7 @@ function App() {
           const parsedCount = Number.isFinite(count) ? Math.floor(count) : 2
           const boundedCount = Math.max(2, Math.min(MAX_RACERS, parsedCount))
           setCustomCount(String(boundedCount))
-          setRacers(createRacers(Array.from({ length: boundedCount }, (_, index) => `Tay đua ${formatNumber(index + 1)}`)))
+          setRacers(createRacers(Array.from({ length: boundedCount }, (_, index) => defaultRacerName(index + 1))))
           setResults([])
           setPhase('setup')
           gameRef.current?.resetRace()
@@ -218,7 +220,7 @@ function App() {
           if (racers.length >= MAX_RACERS) return
           setRacers((current) => [
                ...current,
-               ...createRacers([`Tay đua ${formatNumber(current.length + 1)}`], current),
+               ...createRacers([defaultRacerName(current.length + 1)], current),
           ])
      }
 
@@ -254,7 +256,7 @@ function App() {
           playMusic()
           const raceRacers = racersForRace.map((racer, index) => ({
                ...racer,
-               name: racer.name.trim() || `Tay đua ${formatNumber(index + 1)}`,
+               name: racer.name.trim() || defaultRacerName(index + 1),
           }))
           setRacers(raceRacers)
           setResults([])
@@ -312,6 +314,13 @@ function App() {
           ? String(racers.findIndex((racer) => racer.id === winner.id) + 1).padStart(3, '0')
           : ''
      const modeName = settings.mode === 'distance' ? 'ĐUA ĐẾN ĐÍCH' : 'ĐUA TÍNH GIỜ'
+     const searchTerm = racerSearch.trim().toLocaleLowerCase()
+     const visibleRacers = racers
+          .map((racer, index) => ({ racer, index }))
+          .filter(({ racer, index }) => !searchTerm
+               || `${racer.name} ${getCharacter(racer.characterId).name} ${defaultRacerName(index + 1)}`
+                    .toLocaleLowerCase()
+                    .includes(searchTerm))
 
      return (
           <div className={`app-shell ${crewOpen ? 'crew-open' : ''}`}>
@@ -471,29 +480,35 @@ function App() {
                               </section>
                          </div>
 
-                         <aside className="setup-panel">
+                         <aside className="setup-panel" role="dialog" aria-modal="true" aria-labelledby="crew-title">
                               <div className="setup-heading">
                                    <div>
-                                        <div className="section-label"><span className="section-number">01</span> ĐỘI ĐUA</div>
-                                        <h2>Danh sách tay đua</h2>
+                                        <div className="section-label"><span className="section-number">01</span> QUẢN LÝ ĐỘI ĐUA</div>
+                                        <h2 id="crew-title">Danh sách tay đua <span className="crew-count">{racers.length}/{MAX_RACERS}</span></h2>
+                                        <p className="crew-description">Đặt tên, chọn nhân vật và sắp xếp thứ tự xuất phát.</p>
                                    </div>
                                    <div className="setup-heading-actions">
                                         <button className="add-button" type="button" title="Thêm tay đua" aria-label="Thêm tay đua" disabled={racers.length >= MAX_RACERS || isLocked} onClick={addRacer}><Plus size={19} /></button>
-                                        <button className="icon-button" type="button" title="Đóng danh sách tay đua" aria-label="Đóng danh sách tay đua" onClick={() => setCrewOpen(false)}><X size={17} /></button>
+                                        <button className="icon-button crew-close" type="button" title="Đóng danh sách tay đua" aria-label="Đóng danh sách tay đua" onClick={() => setCrewOpen(false)}><X size={18} /><span>Đóng</span></button>
                                    </div>
                               </div>
-                              <div className="quick-fill" aria-label="Thêm nhanh tay đua">
-                                   <span>THÊM NHANH</span>
-                                   {[5, 10, 20, 30, MAX_RACERS].map((count) => <button type="button" key={count} className={racers.length === count ? 'quick-active' : ''} disabled={isLocked} onClick={() => fillRacers(count)}>{count}</button>)}
+                              <div className="quick-fill" aria-label="Đặt số lượng tay đua">
+                                   <span>ĐẶT SỐ LƯỢNG</span>
+                                   {[5, 10, 20, 50, 100, MAX_RACERS].map((count) => <button type="button" key={count} className={racers.length === count ? 'quick-active' : ''} disabled={isLocked} onClick={() => fillRacers(count)}>{count}</button>)}
                               </div>
                               <div className="custom-fill">
                                    <label htmlFor="custom-racer-count">SỐ TAY ĐUA</label>
                                    <input id="custom-racer-count" type="number" min="2" max={MAX_RACERS} value={customCount} disabled={isLocked} onChange={(event) => setCustomCount(event.target.value)} />
                                    <button type="button" disabled={isLocked} onClick={() => fillRacers(Number(customCount))}>Áp dụng</button>
                               </div>
+                              <div className="roster-search">
+                                   <label htmlFor="racer-search">TÌM TAY ĐUA</label>
+                                   <input id="racer-search" type="search" value={racerSearch} onChange={(event) => setRacerSearch(event.target.value)} placeholder="Tìm theo tên hoặc nhân vật..." />
+                                   <span>{visibleRacers.length} / {racers.length}</span>
+                              </div>
 
                               <div className="roster" aria-label="Danh sách tay đua">
-                                   {racers.map((racer, index) => (
+                                   {visibleRacers.length ? visibleRacers.map(({ racer, index }) => (
                                         <div className="racer-row" key={racer.id}>
                                              <span className="racer-index">{formatNumber(index + 1)}</span>
                                              <div className="racer-fields">
@@ -505,7 +520,7 @@ function App() {
                                                        disabled={isLocked}
                                                        onChange={(event) => updateRacer(racer.id, { name: event.target.value })}
                                                        onBlur={() => {
-                                                            if (!racer.name.trim()) updateRacer(racer.id, { name: `Tay đua ${formatNumber(index + 1)}` })
+                                                            if (!racer.name.trim()) updateRacer(racer.id, { name: defaultRacerName(index + 1) })
                                                        }}
                                                   />
                                                   <label className="character-select">
@@ -517,12 +532,12 @@ function App() {
                                                   </label>
                                              </div>
                                              <div className="row-actions">
-                                                  <button type="button" title="Chuyển lên" aria-label={`Chuyển ${racer.name} lên`} disabled={isLocked || index === 0} onClick={() => moveRacer(index, -1)}><ArrowUp size={13} /></button>
-                                                  <button type="button" title="Chuyển xuống" aria-label={`Chuyển ${racer.name} xuống`} disabled={isLocked || index === racers.length - 1} onClick={() => moveRacer(index, 1)}><ArrowDown size={13} /></button>
-                                                  <button type="button" className="remove-racer" title="Xóa tay đua" aria-label={`Xóa ${racer.name}`} disabled={isLocked || racers.length <= 2} onClick={() => setRacers((current) => current.filter((entry) => entry.id !== racer.id))}><Trash2 size={13} /></button>
+                                                  <button type="button" title="Chuyển lên" aria-label={`Chuyển ${racer.name} lên`} disabled={isLocked || index === 0} onClick={() => moveRacer(index, -1)}><ArrowUp size={16} /></button>
+                                                  <button type="button" title="Chuyển xuống" aria-label={`Chuyển ${racer.name} xuống`} disabled={isLocked || index === racers.length - 1} onClick={() => moveRacer(index, 1)}><ArrowDown size={16} /></button>
+                                                  <button type="button" className="remove-racer" title="Xóa tay đua" aria-label={`Xóa ${racer.name}`} disabled={isLocked || racers.length <= 2} onClick={() => setRacers((current) => current.filter((entry) => entry.id !== racer.id))}><Trash2 size={16} /></button>
                                              </div>
                                         </div>
-                                   ))}
+                                   )) : <p className="roster-empty">Không tìm thấy tay đua phù hợp.</p>}
                               </div>
 
                               <div className="roster-tools">
