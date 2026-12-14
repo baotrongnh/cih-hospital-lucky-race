@@ -63,6 +63,7 @@ export interface RaceEngineOptions {
      seed: string
      mode: RaceMode
      durationSeconds: number
+     targetWinnerId?: string
 }
 
 export interface RaceEngineSnapshot {
@@ -216,6 +217,7 @@ export class RaceEngine {
      private readonly previousRanks = new Map<string, number>()
      private readonly tieBreakOrder = new Map<string, number>()
      private readonly earlyLeaderScale: number
+     private readonly targetWinnerId: string | null
      private lateSurge: LateSurge | null = null
      private quietOvertakeTime = 0
      private drama: RaceDrama = {
@@ -238,6 +240,9 @@ export class RaceEngine {
           this.seed = options.seed
           this.mode = options.mode
           this.durationSeconds = options.durationSeconds
+          this.targetWinnerId = options.targetWinnerId && racers.some((racer) => racer.id === options.targetWinnerId)
+               ? options.targetWinnerId
+               : null
           const fieldSizeCalibration = 1 + 0.025 * Math.log2(racers.length / 5)
           this.baseSpeed = TRACK_DISTANCE / (options.durationSeconds * DURATION_CALIBRATION * fieldSizeCalibration)
           this.earlyLeaderScale = clamp(0.75 + 0.06 * Math.log2(racers.length / 5), 0.75, 1)
@@ -292,6 +297,16 @@ export class RaceEngine {
                     createSeededRandom(`${options.seed}-tie-break-${racer.racer.id}`)(),
                )
           })
+          if (this.targetWinnerId) {
+               const target = this.racers.find((racer) => racer.racer.id === this.targetWinnerId)
+               if (target) {
+                    target.performance.maxSpeed = Math.max(target.performance.maxSpeed, this.baseSpeed * 1.15)
+                    target.performance.endurance = Math.max(target.performance.endurance, 0.72)
+                    target.performance.fatigueResistance = Math.max(target.performance.fatigueResistance, 0.65)
+                    target.performance.sprintStrength = Math.max(target.performance.sprintStrength, 0.24)
+                    target.targetSpeed = target.performance.maxSpeed
+               }
+          }
      }
 
      advance(deltaSeconds: number) {
@@ -400,6 +415,20 @@ export class RaceEngine {
                     }
                })
           } else if (this.mode === 'timer' && this.elapsed >= this.durationSeconds) {
+               if (this.targetWinnerId) {
+                    const target = this.racers.find((racer) => racer.racer.id === this.targetWinnerId)
+                    const topNonTarget = this.racers
+                         .filter((racer) => racer.racer.id !== this.targetWinnerId)
+                         .sort((first, second) => second.longitudinalPosition - first.longitudinalPosition)[0]
+                    if (target && topNonTarget && target.longitudinalPosition <= topNonTarget.longitudinalPosition) {
+                         target.longitudinalPosition = Math.min(this.distance, topNonTarget.longitudinalPosition + 1.5)
+                         target.position.progress = clamp(target.longitudinalPosition / this.distance, 0, 1)
+                    }
+                    if (target && topNonTarget?.finished) {
+                         target.finished = true
+                         target.finishTimestamp = Math.max(0, (topNonTarget.finishTimestamp ?? this.elapsed) - 0.01)
+                    }
+               }
                this.complete = true
                this.racers.forEach((racer) => {
                     if (!racer.finished) {
@@ -494,6 +523,12 @@ export class RaceEngine {
                performance.maxSpeed * 0.38,
                speedLimit,
           )
+          if (this.targetWinnerId && racer.racer.id !== this.targetWinnerId) {
+               const target = this.racers.find((candidate) => candidate.racer.id === this.targetWinnerId)
+               if (target && !target.finished && racer.longitudinalPosition >= this.distance * 0.94 && target.longitudinalPosition < racer.longitudinalPosition + 8) {
+                    racer.targetSpeed = Math.min(racer.targetSpeed, this.baseSpeed * 0.45)
+               }
+          }
 
           const eventAccelerationMultiplier = (event === 'burst' || event === 'final-sprint' || event === 'overdrive' ? 2.1 : event === 'slowdown' ? 0.65 : 1)
                * (1 + earlyLeaderPhase * 3.2)
@@ -510,6 +545,13 @@ export class RaceEngine {
                speedLimit,
           )
           racer.longitudinalPosition += (previousVelocity + racer.position.velocity) * 0.5 * deltaSeconds
+          if (this.targetWinnerId && racer.racer.id !== this.targetWinnerId && racer.longitudinalPosition >= this.distance - 1.5) {
+               const target = this.racers.find((candidate) => candidate.racer.id === this.targetWinnerId)
+               if (target && !target.finished) {
+                    racer.longitudinalPosition = Math.min(racer.longitudinalPosition, this.distance - 1.5)
+                    racer.position.velocity = Math.min(racer.position.velocity, this.baseSpeed * 0.15)
+               }
+          }
           racer.position.progress = clamp(racer.longitudinalPosition / this.distance, 0, 1)
 
           if (racer.longitudinalPosition >= this.distance) {
@@ -590,14 +632,15 @@ export class RaceEngine {
           }
 
           const roll = random()
+          const avoidPenalty = this.targetWinnerId && racer.racer.id === this.targetWinnerId && progress >= 0.5
           if (roll < 0.28) {
                this.activateEvent(racer, 'burst', randomBetween(random, 1.8, 3.2))
           } else if (roll < 0.49) {
                this.activateEvent(racer, 'momentum', randomBetween(random, 2.8, 5.2))
           } else if (roll < 0.67) {
-               this.activateEvent(racer, 'fatigue', randomBetween(random, 1.8, 3.6))
+               this.activateEvent(racer, avoidPenalty ? 'recovery' : 'fatigue', randomBetween(random, 1.8, 3.6))
           } else if (roll < 0.82) {
-               this.activateEvent(racer, 'slowdown', randomBetween(random, 1.1, 2.1))
+               this.activateEvent(racer, avoidPenalty ? 'momentum' : 'slowdown', randomBetween(random, 1.1, 2.1))
           } else if (roll < 0.91) {
                this.activateEvent(racer, 'overdrive', randomBetween(random, 1.5, 2.8))
           } else {
@@ -630,17 +673,40 @@ export class RaceEngine {
           )
           const leader = ranked[0]
           const challenger = ranked[1]
-          const lateStageReached = leader?.position.progress >= 0.78
-               || (this.mode === 'timer' && this.elapsed >= this.durationSeconds * 0.72)
+          const lateStageReached = this.targetWinnerId
+               ? leader?.position.progress >= 0.76
+                    || (this.mode === 'timer' && this.elapsed >= this.durationSeconds * 0.7)
+               : leader?.position.progress >= 0.78
+                    || (this.mode === 'timer' && this.elapsed >= this.durationSeconds * 0.72)
           if (!this.lateSurge && leader && challenger && !leader.finished && lateStageReached) {
-               this.lateSurge = {
-                    leaderId: leader.racer.id,
-                    challengerId: challenger.racer.id,
+               if (this.targetWinnerId) {
+                    const target = this.racers.find((candidate) => candidate.racer.id === this.targetWinnerId)
+                    if (target) {
+                         const paceLeader = leader.racer.id === target.racer.id ? challenger : leader
+                         this.lateSurge = {
+                              leaderId: paceLeader.racer.id,
+                              challengerId: target.racer.id,
+                         }
+                         target.finalSprintAvailable = false
+                         this.activateEvent(target, 'final-sprint', Math.max(12, this.durationSeconds * 0.5))
+                         if (leader.racer.id !== target.racer.id) {
+                              leader.finalSprintAvailable = false
+                              this.activateEvent(leader, 'slowdown', Math.max(2.8, Math.min(4.5, this.durationSeconds * 0.08)))
+                         }
+                         if (challenger.racer.id !== target.racer.id) {
+                              challenger.finalSprintAvailable = false
+                         }
+                    }
+               } else {
+                    this.lateSurge = {
+                         leaderId: leader.racer.id,
+                         challengerId: challenger.racer.id,
+                    }
+                    challenger.finalSprintAvailable = false
+                    leader.finalSprintAvailable = false
+                    this.activateEvent(challenger, 'final-sprint', Math.max(10, this.durationSeconds * 0.4))
+                    this.activateEvent(leader, 'slowdown', Math.max(2.5, Math.min(4, this.durationSeconds * 0.07)))
                }
-               challenger.finalSprintAvailable = false
-               leader.finalSprintAvailable = false
-               this.activateEvent(challenger, 'final-sprint', Math.max(10, this.durationSeconds * 0.4))
-               this.activateEvent(leader, 'slowdown', Math.max(2.5, Math.min(4, this.durationSeconds * 0.07)))
           }
 
           let overtakes = 0
@@ -693,6 +759,40 @@ export class RaceEngine {
      }
 
      private getLateSurgeTargetSpeed(racer: RacerRaceState) {
+          if (this.targetWinnerId && racer.racer.id === this.targetWinnerId) {
+               if (!this.lateSurge) {
+                    if (this.elapsed > 4 && this.drama.leaderProgress - racer.position.progress > 0.14) {
+                         return this.baseSpeed * 1.5
+                    }
+                    return 0
+               }
+               const frontNonTarget = this.racers
+                    .filter((candidate) => candidate.racer.id !== this.targetWinnerId)
+                    .sort((first, second) => second.longitudinalPosition - first.longitudinalPosition)[0]
+               if (!frontNonTarget || frontNonTarget.finished) return 0
+
+               if (this.mode === 'timer') {
+                    const remainingTime = Math.max(0.4, this.durationSeconds - this.elapsed)
+                    if (racer.longitudinalPosition <= frontNonTarget.longitudinalPosition + 18) {
+                         const targetPos = Math.min(
+                              this.distance * 0.985,
+                              Math.max(frontNonTarget.longitudinalPosition + 28, racer.longitudinalPosition + this.baseSpeed * remainingTime * 0.9),
+                         )
+                         return Math.max(this.baseSpeed * 1.6, (targetPos - racer.longitudinalPosition) / Math.max(0.45, remainingTime * 0.8))
+                    }
+                    return Math.max(this.baseSpeed * 1.2, frontNonTarget.position.velocity * 1.06)
+               }
+
+               const frontDistance = Math.max(1, this.distance - frontNonTarget.longitudinalPosition)
+               const frontTimeToFinish = frontDistance / Math.max(frontNonTarget.position.velocity, this.baseSpeed * 0.65)
+               const targetDistance = Math.max(0, this.distance - racer.longitudinalPosition)
+               if (racer.longitudinalPosition <= frontNonTarget.longitudinalPosition + 15) {
+                    const catchTime = Math.max(0.45, frontTimeToFinish - 0.85)
+                    return Math.max(this.baseSpeed * 2.2, (targetDistance / catchTime) * 1.08)
+               }
+               return Math.max(this.baseSpeed * 1.35, frontNonTarget.position.velocity * 1.08)
+          }
+
           if (racer.racer.id !== this.lateSurge?.challengerId) return 0
           const leader = this.racers.find((candidate) => candidate.racer.id === this.lateSurge?.leaderId)
           if (!leader || leader.finished) return 0

@@ -27,6 +27,7 @@ export interface StartRaceOptions {
      durationSeconds: number
      speed: number
      seed: string
+     targetWinnerId?: string
      showNames: boolean
      showNumbers: boolean
      confetti: boolean
@@ -96,6 +97,7 @@ export class RaceScene extends Phaser.Scene {
      private readonly onReady: (scene: RaceScene) => void
 
      preload() {
+          this.load.image('hospital-dept-logo', '/assets/logo2.png')
           CHARACTERS.forEach((character) => {
                for (const [state, animation] of Object.entries(character.animations)) {
                     animation.frames.forEach((path, index) => {
@@ -175,6 +177,7 @@ export class RaceScene extends Phaser.Scene {
                seed: this.winnerSeed,
                mode: options.mode,
                durationSeconds: options.durationSeconds,
+               targetWinnerId: options.targetWinnerId,
           })
           this.random = createSeededRandom(`${this.winnerSeed}-visual`)
           this.raceClock = 0
@@ -396,121 +399,278 @@ export class RaceScene extends Phaser.Scene {
                .filter((child) => child.getData('track-label'))
                .forEach((child) => child.destroy())
 
-          graphics.fillGradientStyle(0x172b73, 0x3679bd, 0xb9e8f7, 0xf2fbff, 1)
-               .fillRect(0, 0, width, height)
-          graphics.fillStyle(0xffdf8b, 0.2).fillCircle(600, 72, 160)
-          graphics.fillStyle(0xd5f3ff, 0.12)
-               .fillTriangle(600, 142, 230, 0, 424, 0)
-               .fillTriangle(600, 142, 438, 0, 532, 0)
-               .fillTriangle(600, 142, 668, 0, 762, 0)
-               .fillTriangle(600, 142, 776, 0, 970, 0)
-          graphics.fillStyle(0xfff0a8, 0.3).fillCircle(600, 22, 88)
-          graphics.fillStyle(0xffffff, 0.3)
-               .fillCircle(88, 36, 16).fillCircle(107, 30, 22).fillCircle(132, 38, 17)
-               .fillCircle(1074, 40, 15).fillCircle(1094, 33, 22).fillCircle(1118, 41, 16)
+          // Stadium backdrop below horizon & radiant sky above
+          graphics.fillGradientStyle(0x092458, 0x0f3b85, 0x06183b, 0x092458, 1)
+               .fillRect(0, 145, width, height - 145)
+          graphics.fillGradientStyle(0x0d4298, 0x1a68c9, 0x6ac8f6, 0xc3f1ff, 1)
+               .fillRect(0, 0, width, 152)
+
+          // Central sunlit sky burst & light rays
+          graphics.fillStyle(0x7be0ff, 0.2).fillCircle(600, 64, 240)
+          graphics.fillStyle(0xffeaa2, 0.24).fillCircle(600, 56, 155)
+          graphics.fillStyle(0xfff4c2, 0.34).fillCircle(600, 38, 86)
+          graphics.fillStyle(0xdcf6ff, 0.14)
+               .fillTriangle(600, 138, 195, 0, 355, 0)
+               .fillTriangle(600, 138, 395, 0, 495, 0)
+               .fillTriangle(600, 138, 530, 0, 575, 0)
+               .fillTriangle(600, 138, 625, 0, 670, 0)
+               .fillTriangle(600, 138, 705, 0, 805, 0)
+               .fillTriangle(600, 138, 845, 0, 1005, 0)
+          graphics.lineStyle(1.6, 0x9cf0ff, 0.35)
+               .lineBetween(335, 112, 412, 24)
+               .lineBetween(865, 112, 788, 24)
+               .lineBetween(270, 38, 326, 8)
+               .lineBetween(930, 38, 874, 8)
+
+          // Soft sunlit clouds & sky sparkles
+          graphics.fillStyle(0xffffff, 0.34)
+               .fillCircle(122, 34, 16).fillCircle(144, 27, 23).fillCircle(170, 34, 17).fillCircle(190, 38, 13)
+               .fillCircle(1010, 38, 13).fillCircle(1030, 34, 17).fillCircle(1056, 27, 23).fillCircle(1078, 34, 16)
+          graphics.fillStyle(0xfff7c8, 0.65)
+               .fillCircle(448, 22, 2.2)
+               .fillCircle(518, 14, 1.8)
+               .fillCircle(684, 15, 2)
+               .fillCircle(752, 24, 2.2)
+               .fillCircle(372, 92, 1.8)
+               .fillCircle(828, 92, 1.8)
+
+          // Distant hospital campus towers for depth
+          const drawDistantTower = (x: number, y: number, w: number, h: number) => {
+               graphics.fillGradientStyle(0xc5e9fb, 0xb2dcf5, 0x8cc3e6, 0x7cb5dc, 0.92)
+                    .fillRoundedRect(x, y, w, h, 4)
+               graphics.fillStyle(0xeaf8ff, 0.95).fillRect(x - 2, y - 3, w + 4, 4)
+               graphics.fillStyle(0x5299cc, 0.45)
+               for (let row = 0; row < 4; row += 1) {
+                    graphics.fillRect(x + 6, y + 7 + row * 12, w - 12, 6)
+               }
+          }
+          drawDistantTower(308, 72, 60, 74)
+          drawDistantTower(832, 72, 60, 74)
 
           const drawTree = (x: number, y: number, scale: number) => {
-               graphics.fillStyle(0x875127, 1).fillRoundedRect(x - 4 * scale, y - 10 * scale, 8 * scale, 30 * scale, 3)
-               graphics.fillStyle(0x198b61, 1)
-                    .fillCircle(x, y - 32 * scale, 22 * scale)
-                    .fillCircle(x - 15 * scale, y - 21 * scale, 16 * scale)
-                    .fillCircle(x + 15 * scale, y - 20 * scale, 16 * scale)
-               graphics.fillStyle(0x54bd75, 0.95)
-                    .fillCircle(x - 7 * scale, y - 36 * scale, 9 * scale)
-                    .fillCircle(x + 10 * scale, y - 25 * scale, 8 * scale)
+               graphics.fillStyle(0x6e411f, 1).fillRoundedRect(x - 4 * scale, y - 12 * scale, 8 * scale, 22 * scale, 3)
+               graphics.fillStyle(0x13744d, 1)
+                    .fillCircle(x, y - 28 * scale, 21 * scale)
+                    .fillCircle(x - 15 * scale, y - 18 * scale, 15 * scale)
+                    .fillCircle(x + 15 * scale, y - 17 * scale, 15 * scale)
+               graphics.fillStyle(0x28a35d, 1)
+                    .fillCircle(x - 4 * scale, y - 30 * scale, 15 * scale)
+                    .fillCircle(x + 9 * scale, y - 22 * scale, 12 * scale)
+               graphics.fillStyle(0x7be05b, 0.9)
+                    .fillCircle(x - 8 * scale, y - 35 * scale, 8 * scale)
+                    .fillCircle(x + 6 * scale, y - 29 * scale, 6 * scale)
           }
 
-          const drawHospital = (
-               x: number,
-               y: number,
-               buildingWidth: number,
-               department: string,
-               accent: number,
-               icon: 'aesthetic' | 'anesthesia',
-          ) => {
-               graphics.fillStyle(0x1767a0, 0.22).fillRoundedRect(x - 4, y + 6, buildingWidth + 8, 74, 8)
-               graphics.fillGradientStyle(0xffffff, 0xf2fbff, 0xd7f0fa, 0xc3e6f4, 1)
-                    .fillRoundedRect(x, y, buildingWidth, 74, 8)
-               graphics.fillStyle(0x3baddb, 1).fillRoundedRect(x, y, buildingWidth, 9, 5)
-               graphics.fillStyle(0x2686b7, 1).fillRect(x + 7, y + 11, buildingWidth - 14, 2)
-               graphics.fillStyle(0x75c9e6, 1)
-                    .fillRoundedRect(x + 10, y + 21, 20, 17, 3)
-                    .fillRoundedRect(x + 10, y + 46, 20, 16, 3)
-                    .fillRoundedRect(x + buildingWidth - 30, y + 21, 20, 17, 3)
-                    .fillRoundedRect(x + buildingWidth - 30, y + 46, 20, 16, 3)
-               graphics.fillStyle(0xb6e9f4, 1)
-                    .fillRoundedRect(x + 13, y + 23, 5, 13, 2)
-                    .fillRoundedRect(x + buildingWidth - 27, y + 23, 5, 13, 2)
-               graphics.fillStyle(0x12538a, 1).fillRoundedRect(x + 11, y + 65, buildingWidth - 22, 5, 2)
+          const drawBush = (x: number, y: number, scale: number) => {
+               graphics.fillStyle(0x147a4d, 1)
+                    .fillCircle(x - 10 * scale, y - 6 * scale, 10 * scale)
+                    .fillCircle(x + 10 * scale, y - 6 * scale, 10 * scale)
+                    .fillCircle(x, y - 10 * scale, 12 * scale)
+               graphics.fillStyle(0x46c35f, 0.95)
+                    .fillCircle(x - 4 * scale, y - 11 * scale, 6 * scale)
+                    .fillCircle(x + 6 * scale, y - 9 * scale, 5 * scale)
+          }
 
-               const panelX = x + 36
-               const panelY = y + 13
-               const panelWidth = buildingWidth - 72
-               const panelHeight = 49
-               const iconX = panelX + 25
-               const iconY = panelY + panelHeight / 2
-               graphics.fillStyle(0x1767a0, 0.16).fillRoundedRect(panelX + 2, panelY + 3, panelWidth, panelHeight, 9)
-               graphics.fillStyle(0xffffff, 0.98).fillRoundedRect(panelX, panelY, panelWidth, panelHeight, 9)
-               graphics.lineStyle(2, accent, 0.9).strokeRoundedRect(panelX, panelY, panelWidth, panelHeight, 9)
-               graphics.fillStyle(accent, 1).fillCircle(iconX, iconY, 17)
-               graphics.lineStyle(1.8, 0xffffff, 1)
-               if (icon === 'aesthetic') {
-                    graphics.lineBetween(iconX - 5, iconY - 11, iconX + 3, iconY - 10)
-                         .lineBetween(iconX + 3, iconY - 10, iconX + 8, iconY - 5)
-                         .lineBetween(iconX + 8, iconY - 5, iconX + 6, iconY - 1)
-                         .lineBetween(iconX + 6, iconY - 1, iconX + 10, iconY + 2)
-                         .lineBetween(iconX + 10, iconY + 2, iconX + 5, iconY + 5)
-                         .lineBetween(iconX + 5, iconY + 5, iconX + 4, iconY + 9)
-                         .lineBetween(iconX + 4, iconY + 9, iconX - 3, iconY + 11)
-                         .lineBetween(iconX - 3, iconY + 11, iconX - 8, iconY + 5)
-                         .lineBetween(iconX - 8, iconY + 5, iconX - 8, iconY - 4)
-                         .lineBetween(iconX - 8, iconY - 4, iconX - 5, iconY - 11)
-                    graphics.fillStyle(0xffef9c, 1)
-                         .fillTriangle(iconX - 11, iconY - 14, iconX - 8, iconY - 20, iconX - 5, iconY - 14)
-                         .fillTriangle(iconX - 13, iconY - 12, iconX - 7, iconY - 9, iconX - 13, iconY - 6)
-               } else {
-                    graphics.lineStyle(1.8, 0xffffff, 1).strokeRoundedRect(iconX - 11, iconY - 9, 22, 17, 2)
-                    graphics.lineBetween(iconX, iconY + 8, iconX, iconY + 12)
-                         .lineBetween(iconX - 6, iconY + 12, iconX + 6, iconY + 12)
-                         .lineBetween(iconX - 8, iconY, iconX - 4, iconY)
-                         .lineBetween(iconX - 4, iconY, iconX - 1, iconY - 5)
-                         .lineBetween(iconX - 1, iconY - 5, iconX + 2, iconY + 5)
-                         .lineBetween(iconX + 2, iconY + 5, iconX + 5, iconY)
-                         .lineBetween(iconX + 5, iconY, iconX + 8, iconY)
+          const drawHospital = (side: 'left' | 'right', department: string, accent: number) => {
+               const isLeft = side === 'left'
+               const outerX = isLeft ? 16 : 1184
+               const midX = isLeft ? 226 : 974
+               const innerX = isLeft ? 338 : 862
+               const outerTopY = 18
+               const midTopY = 34
+               const innerTopY = 54
+               const baseY = 144
+
+               // Soft ground/sky shadow behind building
+               graphics.fillStyle(0x0b3a6e, 0.22).fillPoints([
+                    { x: outerX + (isLeft ? -3 : 3), y: outerTopY + 5 },
+                    { x: midX, y: midTopY + 5 },
+                    { x: innerX + (isLeft ? 3 : -3), y: innerTopY + 5 },
+                    { x: innerX + (isLeft ? 3 : -3), y: baseY + 3 },
+                    { x: outerX + (isLeft ? -3 : 3), y: baseY + 3 },
+               ], true)
+
+               // Receding 3D glass curtain-wall wing toward center
+               graphics.fillGradientStyle(0x145a9e, 0x2684c8, 0x38a5e0, 0x6dd5f7, 1)
+                    .fillPoints([
+                         { x: midX, y: midTopY },
+                         { x: innerX, y: innerTopY },
+                         { x: innerX, y: baseY },
+                         { x: midX, y: baseY },
+                    ], true)
+
+               // Sunlit diagonal glass reflections & warm interior window glow
+               const glassLowX = Math.min(midX, innerX)
+               const glassHighX = Math.max(midX, innerX)
+               const glassW = glassHighX - glassLowX
+               const topAt = (px: number) => {
+                    const t = (px - midX) / (innerX - midX)
+                    return midTopY + (innerTopY - midTopY) * t
+               }
+               graphics.fillStyle(0xffe194, 0.22).fillPoints([
+                    { x: glassLowX + glassW * 0.14, y: topAt(glassLowX + glassW * 0.14) + 18 },
+                    { x: glassLowX + glassW * 0.56, y: topAt(glassLowX + glassW * 0.56) + 18 },
+                    { x: glassLowX + glassW * 0.56, y: topAt(glassLowX + glassW * 0.56) + 46 },
+                    { x: glassLowX + glassW * 0.14, y: topAt(glassLowX + glassW * 0.14) + 46 },
+               ], true)
+               graphics.fillStyle(0xffffff, 0.18).fillPoints([
+                    { x: glassLowX + glassW * 0.12, y: topAt(glassLowX + glassW * 0.12) + 6 },
+                    { x: glassLowX + glassW * 0.34, y: topAt(glassLowX + glassW * 0.34) + 6 },
+                    { x: glassLowX + glassW * 0.62, y: baseY - 18 },
+                    { x: glassLowX + glassW * 0.36, y: baseY - 18 },
+               ], true)
+
+               // Perspective floor-slab bands & vertical curtain-wall mullions
+               for (const ratio of [0.28, 0.54, 0.78]) {
+                    const yMid = midTopY + (baseY - midTopY) * ratio
+                    const yInner = innerTopY + (baseY - innerTopY) * ratio
+                    graphics.lineStyle(3.2, 0xe9f7ff, 0.92).lineBetween(midX, yMid, innerX, yInner)
+                    graphics.lineStyle(1.2, 0x0f4980, 0.45).lineBetween(midX, yMid + 2, innerX, yInner + 2)
+               }
+               for (let bay = 1; bay <= 4; bay += 1) {
+                    const t = bay / 5
+                    const bx = midX + (innerX - midX) * t
+                    const byTop = midTopY + (innerTopY - midTopY) * t
+                    graphics.lineStyle(1.5, 0x9be2fa, 0.7).lineBetween(bx, byTop, bx, baseY)
                }
 
-               this.add.text(scaleX(panelX + 52 + (panelWidth - 58) / 2), iconY, department, {
+               // Sloped white roof cornice & ground glass canopy on glass wing
+               graphics.fillStyle(0xffffff, 0.98).fillPoints([
+                    { x: midX, y: midTopY - 4 },
+                    { x: innerX + (isLeft ? 3 : -3), y: innerTopY - 3 },
+                    { x: innerX + (isLeft ? 3 : -3), y: innerTopY + 3 },
+                    { x: midX, y: midTopY + 4 },
+               ], true)
+               graphics.fillStyle(0x2893d1, 1).fillPoints([
+                    { x: midX, y: midTopY + 4 },
+                    { x: innerX, y: innerTopY + 3 },
+                    { x: innerX, y: innerTopY + 6 },
+                    { x: midX, y: midTopY + 7 },
+               ], true)
+               graphics.fillStyle(0x0f3f72, 0.85).fillRect(glassLowX + 6, baseY - 18, glassW - 12, 18)
+               graphics.fillStyle(0x88e3ff, 0.45).fillRect(glassLowX + 10, baseY - 14, glassW - 20, 10)
+               graphics.fillStyle(0xffffff, 0.95).fillRect(glassLowX + 2, baseY - 21, glassW - 4, 3)
+
+               // Main angled architectural facade wall
+               graphics.fillGradientStyle(0xffffff, 0xf3faff, 0xdfeffa, 0xcce4f5, 1)
+                    .fillPoints([
+                         { x: outerX, y: outerTopY },
+                         { x: midX, y: midTopY },
+                         { x: midX, y: baseY },
+                         { x: outerX, y: baseY },
+                    ], true)
+               // Top sloped roof trim & 3D corner shadow rib
+               graphics.fillStyle(0x2a97d4, 1).fillPoints([
+                    { x: outerX, y: outerTopY - 4 },
+                    { x: midX + (isLeft ? 2 : -2), y: midTopY - 4 },
+                    { x: midX + (isLeft ? 2 : -2), y: midTopY + 5 },
+                    { x: outerX, y: outerTopY + 6 },
+               ], true)
+               graphics.fillStyle(0x8be2ff, 0.9).fillPoints([
+                    { x: outerX, y: outerTopY - 4 },
+                    { x: midX + (isLeft ? 2 : -2), y: midTopY - 4 },
+                    { x: midX + (isLeft ? 2 : -2), y: midTopY - 1 },
+                    { x: outerX, y: outerTopY - 1 },
+               ], true)
+               graphics.lineStyle(2, 0xb8d8ee, 0.9).lineBetween(midX, midTopY, midX, baseY)
+               graphics.fillStyle(0x134e86, 1).fillRect(Math.min(outerX, midX), baseY - 9, Math.abs(midX - outerX), 9)
+
+               // Crisp architectural signboard panel on main facade
+               const panelX = isLeft ? 26 : 984
+               const panelY = 42
+               const panelWidth = 190
+               const panelHeight = 76
+               // Department logo (transparent logo2.png) with no border
+               const iconX = panelX + 31
+               const iconY = panelY + panelHeight / 2
+               graphics.fillStyle(0x11497d, 0.16).fillRoundedRect(panelX + 2, panelY + 3, panelWidth, panelHeight, 10)
+               graphics.fillStyle(0xffffff, 0.99).fillRoundedRect(panelX, panelY, panelWidth, panelHeight, 10)
+               graphics.lineStyle(2.2, accent, 0.92).strokeRoundedRect(panelX, panelY, panelWidth, panelHeight, 10)
+               graphics.fillStyle(accent, 0.1).fillRoundedRect(panelX + 4, panelY + 4, panelWidth - 8, 9, 5)
+
+               if (this.textures.exists('hospital-dept-logo')) {
+                    this.add.image(scaleX(iconX), iconY + 1, 'hospital-dept-logo')
+                         .setDisplaySize(46, 46)
+                         .setDepth(1)
+                         .setData('track-label', true)
+               }
+
+               this.add.text(scaleX(panelX + 54 + (panelWidth - 58) / 2), iconY, department, {
                     fontFamily: '"Segoe UI", Arial, sans-serif',
                     fontSize: '12px',
                     fontStyle: 'bold',
-                    color: '#17395e',
+                    color: '#12385c',
                     align: 'center',
-                    lineSpacing: 1,
+                    lineSpacing: 2,
                }).setOrigin(0.5).setDepth(1).setData('track-label', true)
           }
 
-          drawHospital(24, 52, 310, 'KHOA THẨM MỸ &\nY HỌC TÁI TẠO', 0x159c85, 'aesthetic')
-          drawHospital(866, 52, 310, 'KHOA GÂY MÊ\nHỒI SỨC', 0x2167a2, 'anesthesia')
-          drawTree(50, 138, 0.78)
-          drawTree(1150, 138, 0.82)
-          drawTree(348, 139, 0.48)
-          drawTree(850, 139, 0.48)
+          drawHospital('left', 'KHOA THẨM MỸ &\nY HỌC TÁI TẠO', 0x159c85)
+          drawHospital('right', 'KHOA GÂY MÊ\nHỒI SỨC', 0x2167a2)
 
-          graphics.fillStyle(0x173b75, 0.22).fillRoundedRect(363, 25, 474, 103, 17)
-          graphics.fillStyle(0xffd457, 1).fillRoundedRect(357, 19, 486, 104, 17)
-          graphics.fillGradientStyle(0x174d91, 0x0d3977, 0x0b326a, 0x082b60, 1)
-               .fillRoundedRect(363, 25, 474, 91, 14)
-          graphics.lineStyle(2, 0xffffff, 0.68).strokeRoundedRect(369, 31, 462, 79, 10)
-          graphics.fillStyle(0xe94c59, 1).fillRoundedRect(395, 91, 410, 22, 9)
-          graphics.fillStyle(0xffd454, 0.78).fillRoundedRect(402, 94, 396, 2, 1)
-          graphics.fillStyle(0xffffff, 1)
-               .fillTriangle(363, 43, 329, 32, 349, 75)
-               .fillTriangle(837, 43, 871, 32, 851, 75)
-          graphics.fillStyle(0x12356e, 1)
-               .fillTriangle(362, 48, 340, 42, 354, 72)
-               .fillTriangle(838, 48, 860, 42, 846, 72)
+          // Framing trees & manicured campus shrubs
+          drawTree(15, 145, 0.85)
+          drawTree(1185, 145, 0.85)
+          drawTree(348, 145, 0.56)
+          drawTree(852, 145, 0.56)
+          drawBush(58, 145, 0.85)
+          drawBush(204, 145, 0.75)
+          drawBush(296, 145, 0.65)
+          drawBush(904, 145, 0.65)
+          drawBush(996, 145, 0.75)
+          drawBush(1142, 145, 0.85)
 
-          this.add.text(scaleX(600), 58, 'ĐƯỜNG ĐUA MAY MẮN', {
+          // Upper corner overhanging foliage
+          graphics.fillStyle(0x167d47, 0.96)
+               .fillCircle(6, 8, 22).fillCircle(26, 4, 16).fillCircle(4, 28, 14)
+               .fillCircle(1194, 8, 22).fillCircle(1174, 4, 16).fillCircle(1196, 28, 14)
+          graphics.fillStyle(0x52c44e, 0.92)
+               .fillCircle(14, 10, 12).fillCircle(30, 6, 9)
+               .fillCircle(1186, 10, 12).fillCircle(1170, 6, 9)
+
+          // Waving checkered racing flags beside center emblem
+          const drawCheckeredFlag = (anchorX: number, dir: -1 | 1) => {
+               const poleTopY = 20
+               const poleBottomY = 74
+               const poleTipX = anchorX + dir * 46
+               graphics.lineStyle(2.5, 0xffd457, 1).lineBetween(anchorX, poleBottomY, poleTipX, poleTopY)
+               graphics.fillStyle(0xfff1a8, 1).fillCircle(poleTipX, poleTopY, 3)
+
+               const cols = 4
+               const rows = 3
+               const cellW = 11
+               const cellH = 9
+               for (let row = 0; row < rows; row += 1) {
+                    for (let col = 0; col < cols; col += 1) {
+                         const x0 = poleTipX + dir * (-col * cellW)
+                         const x1 = poleTipX + dir * (-(col + 1) * cellW)
+                         const wave0 = Math.sin(col * 0.9) * 3
+                         const wave1 = Math.sin((col + 1) * 0.9) * 3
+                         const y0 = poleTopY + 3 + row * cellH + wave0
+                         const y1 = poleTopY + 3 + row * cellH + wave1
+                         graphics.fillStyle((row + col) % 2 === 0 ? 0xf8fcff : 0x10274d, 1)
+                              .fillPoints([
+                                   { x: x0, y: y0 },
+                                   { x: x1, y: y1 },
+                                   { x: x1, y: y1 + cellH },
+                                   { x: x0, y: y0 + cellH },
+                              ], true)
+                    }
+               }
+          }
+          drawCheckeredFlag(368, -1)
+          drawCheckeredFlag(832, 1)
+
+          // Center event plaque & ribbon
+          graphics.fillStyle(0x0c2c60, 0.28).fillRoundedRect(365, 16, 470, 101, 17)
+          graphics.fillStyle(0xffd457, 1).fillRoundedRect(359, 10, 482, 102, 17)
+          graphics.fillGradientStyle(0x18539b, 0x0e3b7a, 0x0b326a, 0x08285b, 1)
+               .fillRoundedRect(365, 16, 470, 89, 14)
+          graphics.lineStyle(2, 0xffffff, 0.72).strokeRoundedRect(371, 22, 458, 77, 10)
+          graphics.fillStyle(0xe94c59, 1).fillRoundedRect(397, 81, 406, 22, 9)
+          graphics.fillStyle(0xffd454, 0.82).fillRoundedRect(404, 84, 392, 2, 1)
+
+          this.add.text(scaleX(600), 48, 'ĐƯỜNG ĐUA MAY MẮN', {
                fontFamily: '"Segoe UI", Arial, sans-serif',
                fontSize: '28px',
                fontStyle: 'bold',
@@ -519,7 +679,7 @@ export class RaceScene extends Phaser.Scene {
                strokeThickness: 7,
                shadow: { color: '#061d49', blur: 4, fill: true, offsetY: 3 },
           }).setOrigin(0.5).setDepth(2).setData('track-label', true)
-          this.add.text(scaleX(600), 97, 'CHUNG MỘT HÀNH TRÌNH · VƯƠN BƯỚC TƯƠNG LAI', {
+          this.add.text(scaleX(600), 91, 'CHUNG MỘT HÀNH TRÌNH · VƯƠN BƯỚC TƯƠNG LAI', {
                fontFamily: '"Segoe UI", Arial, sans-serif',
                fontSize: '10px',
                fontStyle: 'bold',
@@ -528,15 +688,25 @@ export class RaceScene extends Phaser.Scene {
                strokeThickness: 3,
                letterSpacing: 0.6,
           }).setOrigin(0.5).setDepth(2).setData('track-label', true)
-          graphics.fillStyle(0x0a3b78, 0.9).fillRoundedRect(968, 112, 202, 25, 12)
-          graphics.lineStyle(1.5, 0xffd15a, 1).strokeRoundedRect(968, 112, 202, 25, 12)
-          this.add.text(scaleX(1069), 124, `TỔNG SỐ ${this.racers.length} TAY ĐUA`, {
+
+          // Centered racer counter pill cleanly below center ribbon
+          graphics.fillStyle(0x09356e, 0.94).fillRoundedRect(499, 117, 202, 24, 12)
+          graphics.lineStyle(1.5, 0xffd15a, 1).strokeRoundedRect(499, 117, 202, 24, 12)
+          this.add.text(scaleX(600), 129, `TỔNG SỐ ${this.racers.length} TAY ĐUA`, {
                fontFamily: '"Segoe UI", Arial, sans-serif',
                fontSize: '10px',
                fontStyle: 'bold',
                color: '#fff4bd',
                letterSpacing: 0.7,
           }).setOrigin(0.5).setDepth(2).setData('track-label', true)
+
+          // Neon stadium side wings flanking the track board
+          graphics.fillStyle(0x1ec8ff, 0.24)
+               .fillTriangle(0, 220, 24, 250, 0, 580)
+               .fillTriangle(width, 220, width - 24, 250, width, 580)
+          graphics.lineStyle(2, 0x8ef0ff, 0.45)
+               .lineBetween(4, 255, 19, 340)
+               .lineBetween(width - 4, 255, width - 19, 340)
 
           graphics.fillStyle(0x062452, 0.36).fillRoundedRect(boardX + 2, top + 8, boardWidth, boardBottom - top, 24)
           graphics.fillStyle(0x00b8ed, 0.27).fillRoundedRect(boardX - 5, top - 7, boardWidth + 10, boardBottom - top + 13, 24)
@@ -619,15 +789,16 @@ export class RaceScene extends Phaser.Scene {
                letterSpacing: 0.8,
           }).setOrigin(0.5).setDepth(2).setData('track-label', true)
 
-          graphics.fillStyle(0xf7fbff, 0.94).fillRect(0, height - 13, width, 13)
+          graphics.fillStyle(0xf7fbff, 0.95).fillRect(0, height - 14, width, 14)
+          graphics.lineStyle(1.5, 0x56d4ff, 0.7).lineBetween(0, height - 14, width, height - 14)
           const tileWidth = 22
           for (let x = 0; x < width; x += tileWidth) {
                if (Math.floor(x / tileWidth) % 2 === 0) {
-                    graphics.fillStyle(0x102e66, 1).fillRect(x, height - 13, tileWidth, 7)
-                    graphics.fillStyle(0x102e66, 1).fillRect(x + tileWidth / 2, height - 6, tileWidth / 2, 6)
+                    graphics.fillStyle(0x102e66, 1).fillRect(x, height - 14, tileWidth, 7)
+                    graphics.fillStyle(0x102e66, 1).fillRect(x + tileWidth / 2, height - 7, tileWidth / 2, 7)
                } else {
-                    graphics.fillStyle(0x102e66, 1).fillRect(x + tileWidth / 2, height - 13, tileWidth / 2, 7)
-                    graphics.fillStyle(0x102e66, 1).fillRect(x, height - 6, tileWidth / 2, 6)
+                    graphics.fillStyle(0x102e66, 1).fillRect(x + tileWidth / 2, height - 14, tileWidth / 2, 7)
+                    graphics.fillStyle(0x102e66, 1).fillRect(x, height - 7, tileWidth / 2, 7)
                }
           }
      }

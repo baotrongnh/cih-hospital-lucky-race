@@ -61,15 +61,36 @@ const createRacers = (names: string[], existing: Racer[] = []): Racer[] => {
 }
 
 const formatNumber = (number: number) => String(number).padStart(2, '0')
-const defaultRacerName = (number: number) => `Tay đua số ${number}`
-const defaultRacerNames = ['Y tá An', 'Bác sĩ Bình', 'Bé Bông', 'Minh Anh', 'Hoàng Nam', 'Gia Hân']
+const defaultRacerName = (number: number) => `Tay đua ${number}`
 const initialRacers = createRacers(
      Array.from(
           { length: CHARACTERS.length },
-          (_, index) => defaultRacerNames[index] ?? defaultRacerName(index + 1),
+          (_, index) => defaultRacerName(index + 1),
      ),
 )
 const MAX_RACERS = 200
+const DEV_WINNER_STORAGE_KEY = 'lucky-race-dev-winner-number'
+
+const readStoredDevWinnerNumber = (): number | null => {
+     try {
+          const raw = window.localStorage.getItem(DEV_WINNER_STORAGE_KEY)
+          if (!raw) return null
+          const parsed = Number.parseInt(raw, 10)
+          if (!Number.isInteger(parsed) || parsed < 1 || parsed > MAX_RACERS) return null
+          return parsed
+     } catch {
+          return null
+     }
+}
+
+const writeStoredDevWinnerNumber = (value: number | null) => {
+     try {
+          if (value === null) window.localStorage.removeItem(DEV_WINNER_STORAGE_KEY)
+          else window.localStorage.setItem(DEV_WINNER_STORAGE_KEY, String(value))
+     } catch {
+          // Ignore storage quota / privacy mode errors
+     }
+}
 
 function WinnerCharacter({ racer }: { racer: Racer }) {
      const character = getCharacter(racer.characterId)
@@ -107,6 +128,11 @@ function App() {
      const [namesToImport, setNamesToImport] = useState('')
      const [customCount, setCustomCount] = useState(String(initialRacers.length))
      const [copied, setCopied] = useState(false)
+     const [devModalOpen, setDevModalOpen] = useState(false)
+     const [devWinnerNumber, setDevWinnerNumber] = useState<number | null>(() => readStoredDevWinnerNumber())
+     const [devNumberInput, setDevNumberInput] = useState('')
+     const [devError, setDevError] = useState('')
+     const devInputRef = useRef<HTMLInputElement>(null)
      const [settings, setSettings] = useState<RaceSettings>({
           mode: 'distance',
           durationSeconds: 45,
@@ -157,6 +183,51 @@ function App() {
                victorySound.muted = !soundOn || settings.volume <= 0
           }
      }, [phase, settings.volume, soundOn])
+
+     useEffect(() => {
+          const handleKeyDown = (event: KeyboardEvent) => {
+               if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+               const target = event.target as HTMLElement | null
+               const isTypingTarget = target instanceof HTMLElement && (
+                    target.tagName === 'INPUT'
+                    || target.tagName === 'TEXTAREA'
+                    || target.tagName === 'SELECT'
+                    || target.isContentEditable
+               )
+
+               if (event.key === 'Escape' && devModalOpen) {
+                    event.preventDefault()
+                    setDevModalOpen(false)
+                    return
+               }
+
+               if (isTypingTarget) return
+
+               if (event.key.toLowerCase() === 't') {
+                    event.preventDefault()
+                    setDevModalOpen((open) => {
+                         const nextOpen = !open
+                         if (nextOpen) {
+                              setDevNumberInput(devWinnerNumber !== null ? String(devWinnerNumber) : '')
+                              setDevError('')
+                         }
+                         return nextOpen
+                    })
+               }
+          }
+
+          window.addEventListener('keydown', handleKeyDown)
+          return () => window.removeEventListener('keydown', handleKeyDown)
+     }, [devModalOpen, devWinnerNumber])
+
+     useEffect(() => {
+          if (!devModalOpen) return
+          const timer = window.setTimeout(() => {
+               devInputRef.current?.focus()
+               devInputRef.current?.select()
+          }, 20)
+          return () => window.clearTimeout(timer)
+     }, [devModalOpen])
 
      const playCue = (cue: 'countdown' | 'go') => {
           if (!soundOn || settings.volume <= 0) return
@@ -262,12 +333,18 @@ function App() {
           setResults([])
           setCountdown('3')
           const nextSeed = seed.trim()
+          const targetWinnerId = devWinnerNumber !== null
+               && devWinnerNumber >= 1
+               && devWinnerNumber <= raceRacers.length
+               ? raceRacers[devWinnerNumber - 1]?.id
+               : undefined
           gameRef.current?.startRace({
                racers: raceRacers,
                mode: settings.mode,
                durationSeconds: settings.durationSeconds,
                speed: settings.speed,
                seed: nextSeed,
+               targetWinnerId,
                showNames: settings.showNames,
                showNumbers: settings.showNumbers,
                confetti: settings.confetti,
@@ -308,6 +385,31 @@ function App() {
 
      const pauseOrResume = () => gameRef.current?.togglePause()
 
+     const saveDevWinnerNumber = (event: React.FormEvent) => {
+          event.preventDefault()
+          const trimmed = devNumberInput.trim()
+          if (!/^\d+$/.test(trimmed)) {
+               setDevError(`1 – ${MAX_RACERS}`)
+               return
+          }
+          const parsed = Number.parseInt(trimmed, 10)
+          if (parsed < 1 || parsed > MAX_RACERS) {
+               setDevError(`1 – ${MAX_RACERS}`)
+               return
+          }
+          setDevWinnerNumber(parsed)
+          writeStoredDevWinnerNumber(parsed)
+          setDevNumberInput(String(parsed))
+          setDevError('')
+     }
+
+     const clearDevWinnerNumber = () => {
+          setDevWinnerNumber(null)
+          writeStoredDevWinnerNumber(null)
+          setDevNumberInput('')
+          setDevError('')
+     }
+
      const isLocked = phase === 'countdown' || phase === 'racing' || phase === 'paused'
      const winner = results[0]
      const winnerNumber = winner
@@ -341,7 +443,6 @@ function App() {
                          <span className="brand-copy"><strong>Đường đua may mắn</strong><small>BỆNH VIỆN QUỐC TẾ CITY</small></span>
                     </a>
                     <div className="topbar-actions">
-                         <span className="season-tag"><span className="pulse-dot" /> NGÀY HỘI ĐƯỜNG ĐUA</span>
                          <button className="icon-button" type="button" title={soundOn ? 'Tắt âm thanh' : 'Bật âm thanh'} aria-label={soundOn ? 'Tắt âm thanh' : 'Bật âm thanh'} onClick={() => setSoundOn((on) => !on)}>
                               {soundOn ? <Volume2 size={19} /> : <VolumeX size={19} />}
                          </button>
@@ -445,23 +546,38 @@ function App() {
                                    <div className="arena-controls">
                                         <div className="main-controls">
                                              {phase === 'racing' || phase === 'paused' ? (
-                                                  <button className="button button-primary start-button" type="button" onClick={pauseOrResume}>
+                                                  <button
+                                                       className="button button-primary start-button"
+                                                       type="button"
+                                                       title={phase === 'paused' ? 'Tiếp tục' : 'Tạm dừng'}
+                                                       aria-label={phase === 'paused' ? 'Tiếp tục' : 'Tạm dừng'}
+                                                       onClick={pauseOrResume}
+                                                  >
                                                        {phase === 'paused' ? <Play size={18} fill="currentColor" /> : <Pause size={18} fill="currentColor" />}
-                                                       {phase === 'paused' ? 'TIẾP TỤC' : 'TẠM DỪNG'}
                                                   </button>
                                              ) : (
-                                                  <button className="button button-primary start-button" type="button" disabled={!ready || racers.length < 2 || isLocked} onClick={() => startRace()}>
-                                                       <Play size={18} fill="currentColor" /> {phase === 'finished' ? 'ĐUA LẠI' : 'BẮT ĐẦU ĐUA'}
+                                                  <button
+                                                       className="button button-primary start-button"
+                                                       type="button"
+                                                       title={phase === 'finished' ? 'Đua lại' : 'Bắt đầu đua'}
+                                                       aria-label={phase === 'finished' ? 'Đua lại' : 'Bắt đầu đua'}
+                                                       disabled={!ready || racers.length < 2 || isLocked}
+                                                       onClick={() => startRace()}
+                                                  >
+                                                       <Play size={18} fill="currentColor" />
                                                   </button>
                                              )}
-                                             <button className="button button-outline" type="button" disabled={!ready || phase === 'countdown'} onClick={() => startRace()}>
-                                                  <RotateCcw size={16} /> BẮT ĐẦU LẠI
+                                             <button
+                                                  className="button button-outline"
+                                                  type="button"
+                                                  title="Bắt đầu lại"
+                                                  aria-label="Bắt đầu lại"
+                                                  disabled={!ready || phase === 'countdown'}
+                                                  onClick={() => startRace()}
+                                             >
+                                                  <RotateCcw size={17} />
                                              </button>
                                         </div>
-                                        <label className="speed-control">
-                                             <span><span>TỐC ĐỘ</span><strong>{settings.speed.toFixed(2)}×</strong></span>
-                                             <input type="range" min="0.65" max="1.7" step="0.05" value={settings.speed} onChange={(event) => updateSettings('speed', Number(event.target.value))} aria-label="Tốc độ cuộc đua" />
-                                        </label>
                                    </div>
                               </section>
 
@@ -582,12 +698,55 @@ function App() {
                          <section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
                               <div className="modal-heading"><div><div className="section-label"><span className="section-number">03</span> PREFERENCES</div><h2 id="settings-title">Race settings</h2></div><button className="icon-button" type="button" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={19} /></button></div>
                               <label className="modal-range"><span>Sound volume <strong>{Math.round(settings.volume * 100)}%</strong></span><input type="range" min="0" max="1" step="0.05" value={settings.volume} onChange={(event) => updateSettings('volume', Number(event.target.value))} /></label>
+                              <label className="modal-range"><span>Race speed <strong>{settings.speed.toFixed(2)}×</strong></span><input type="range" min="0.65" max="1.7" step="0.05" value={settings.speed} onChange={(event) => updateSettings('speed', Number(event.target.value))} aria-label="Race speed" /></label>
                               <div className="setting-toggle"><span><strong>Winner confetti</strong><small>Celebrate the finish with a burst of color.</small></span><button type="button" role="switch" aria-label="Winner confetti" aria-checked={settings.confetti} className={`toggle ${settings.confetti ? 'on' : ''}`} onClick={() => updateSettings('confetti', !settings.confetti)}><span /></button></div>
                               <div className="setting-toggle"><span><strong>Racer names</strong><small>Show names above each character.</small></span><button type="button" role="switch" aria-label="Racer names" aria-checked={settings.showNames} className={`toggle ${settings.showNames ? 'on' : ''}`} onClick={() => updateSettings('showNames', !settings.showNames)}><span /></button></div>
                               <div className="setting-toggle"><span><strong>Racer numbers</strong><small>Show lane numbers on the track.</small></span><button type="button" role="switch" aria-label="Racer numbers" aria-checked={settings.showNumbers} className={`toggle ${settings.showNumbers ? 'on' : ''}`} onClick={() => updateSettings('showNumbers', !settings.showNumbers)}><span /></button></div>
                               <button className="button button-primary modal-done" type="button" onClick={() => setSettingsOpen(false)}>All set</button>
                          </section>
                     </div>
+               )}
+
+               {devModalOpen && (
+                    <section className="dev-modal" role="dialog" aria-modal="false" aria-label="Dev number">
+                         <div className="dev-current-row">
+                              <strong className={`dev-current-tag ${devWinnerNumber === null ? 'is-empty' : ''}`}>
+                                   {devWinnerNumber !== null ? `#${String(devWinnerNumber).padStart(3, '0')}` : '—'}
+                              </strong>
+                              <button
+                                   className="dev-clear-btn"
+                                   type="button"
+                                   disabled={devWinnerNumber === null && !devNumberInput}
+                                   onClick={clearDevWinnerNumber}
+                              >
+                                   Clear
+                              </button>
+                              <button className="dev-close-btn" type="button" onClick={() => setDevModalOpen(false)} aria-label="Close">
+                                   <X size={15} />
+                              </button>
+                         </div>
+
+                         <form className="dev-input-row" onSubmit={saveDevWinnerNumber}>
+                              <input
+                                   ref={devInputRef}
+                                   id="dev-winner-input"
+                                   type="number"
+                                   min={1}
+                                   max={MAX_RACERS}
+                                   step={1}
+                                   inputMode="numeric"
+                                   value={devNumberInput}
+                                   onChange={(event) => {
+                                        setDevNumberInput(event.target.value)
+                                        if (devError) setDevError('')
+                                   }}
+                                   placeholder={`1–${racers.length}`}
+                                   aria-label="Winner number"
+                              />
+                              <button className="dev-save-btn" type="submit">OK</button>
+                         </form>
+                         {devError && <p className="dev-feedback is-error" role="alert">{devError}</p>}
+                    </section>
                )}
           </div>
      )
