@@ -2039,3 +2039,468 @@ select {
 .dev-feedback.is-error {
      color: #ff8e97;
 }
+
+/* Ensure modals and crew panel appear above the waiting screen */
+.app-shell.crew-open::before {
+     z-index: 45;
+}
+
+.app-shell.crew-open .setup-panel {
+     z-index: 46;
+}
+
+.modal-backdrop {
+     z-index: 50;
+}
+
+/* Landscape 16:9 Full-Screen Waiting Screen */
+.waiting-screen {
+     position: fixed;
+     z-index: 30;
+     inset: 0;
+     display: grid;
+     place-items: center;
+     overflow: hidden;
+     background: radial-gradient(circle at 50% 35%, #0f4ea3, #051c48 78%);
+}
+
+.waiting-stage {
+     position: relative;
+     width: min(100vw, calc(100dvh * 16 / 9));
+     height: min(100dvh, calc(100vw * 9 / 16));
+     overflow: hidden;
+     user-select: none;
+}
+
+.waiting-bg {
+     position: absolute;
+     inset: 0;
+     width: 100%;
+     height: 100%;
+     object-fit: cover;
+     pointer-events: none;
+}
+
+.waiting-icon-hotspot {
+     position: absolute;
+     top: 4%;
+     width: 4.9%;
+     height: 9.2%;
+     padding: 0;
+     background: transparent;
+     border: 0;
+     border-radius: 22%;
+     cursor: pointer;
+     transition: background .15s ease, transform .15s ease;
+}
+
+.waiting-icon-hotspot:hover {
+     background: rgba(255, 255, 255, .14);
+     transform: translateY(-1px);
+}
+
+.hotspot-sound { left: 78.3%; }
+.hotspot-crew { left: 83.6%; }
+.hotspot-settings { left: 88.9%; }
+.hotspot-fullscreen { left: 94.2%; }
+
+.waiting-muted-badge {
+     position: absolute;
+     right: -4px;
+     bottom: -4px;
+     width: 20px;
+     height: 20px;
+     display: grid;
+     place-items: center;
+     color: #fff;
+     background: #e94456;
+     border: 2px solid #fff;
+     border-radius: 50%;
+}
+
+.waiting-slogan {
+     position: absolute;
+     top: 41.8%;
+     left: 50%;
+     margin: 0;
+     width: 56%;
+     color: #0e2d5c;
+     font-size: clamp(12px, 1.85vw, 24px);
+     font-weight: 800;
+     font-style: italic;
+     text-align: center;
+     text-shadow: 0 2px 6px rgba(255, 255, 255, .85);
+     transform: translateX(-50%);
+     pointer-events: none;
+}
+
+.waiting-racer {
+     position: absolute;
+     transform: translate(-50%, -50%);
+     pointer-events: none;
+}
+
+.waiting-racer-inner {
+     position: relative;
+     width: 100%;
+}
+
+.waiting-racer-img {
+     display: block;
+     width: 100%;
+     height: auto;
+     will-change: transform;
+}
+
+.waiting-shadow {
+     position: absolute;
+     left: 50%;
+     bottom: 2%;
+     width: 78%;
+     height: 12%;
+     background: radial-gradient(ellipse at center, rgba(6, 22, 48, .54) 0%, rgba(6, 22, 48, .18) 55%, transparent 78%);
+     border-radius: 50%;
+     transform: translateX(-50%);
+}
+
+/* Exact positioning matching Landscape 16:9 reference */
+.racer-doctor {
+     left: 16.5%;
+     top: 68.5%;
+     width: 22.8%;
+     z-index: 4;
+}
+
+.racer-nurse {
+     left: 33.2%;
+     top: 60.5%;
+     width: 14.5%;
+     z-index: 2;
+}
+
+.racer-ambulance {
+     left: 50.4%;
+     top: 58.6%;
+     width: 15.2%;
+     z-index: 3;
+}
+
+.racer-syringe {
+     left: 68.4%;
+     top: 58.4%;
+     width: 15.6%;
+     z-index: 2;
+}
+
+.racer-staff {
+     left: 84.3%;
+     top: 68.5%;
+     width: 22%;
+     z-index: 4;
+}
+
+/* 1. Bác sĩ (Xe xanh dương - Trái): 0 -> -8 -> +1 -> 0, 1.1s, delay 0s, rotate -1deg..+1deg */
+.anim-doctor {
+     animation: waiting-doctor-idle 1.1s ease-in-out 0s infinite;
+     transform-origin: 50% 80%;
+}
+
+@keyframes waiting-doctor-idle {
+     0%   { transform: translateY(0px) rotate(-1deg); }
+     40%  { transform: translateY(-8px) rotate(1deg); }
+     75%  { transform: translateY(1px) rotate(-0.4deg); }
+     100% { transform: translateY(0px) rotate(-1deg); }
+}
+
+/* 2. Y tá (Xe hồng - Giữa trái): 0 -> -6 -> +1 -> 0, 1.2s, delay 0.3s, rotate 0deg..+1.5deg */
+.anim-nurse {
+     animation: waiting-nurse-idle 1.2s ease-in-out 0.3s infinite;
+     transform-origin: 50% 80%;
+}
+
+@keyframes waiting-nurse-idle {
+     0%   { transform: translateY(0px) rotate(0deg); }
+     42%  { transform: translateY(-6px) rotate(1.5deg); }
+     76%  { transform: translateY(1px) rotate(0.4deg); }
+     100% { transform: translateY(0px) rotate(0deg); }
+}
+
+/* 3. Xe cứu thương Chibi (Giữa): 0 -> -7 -> +2 -> 0, 1.0s, delay 0.15s, scaleY 1 -> 1.02 -> 0.99 -> 1 */
+.anim-ambulance {
+     animation: waiting-ambulance-idle 1s ease-in-out 0.15s infinite;
+     transform-origin: 50% 88%;
+}
+
+@keyframes waiting-ambulance-idle {
+     0%   { transform: translateY(0px) scaleY(1); }
+     42%  { transform: translateY(-7px) scaleY(1.02); }
+     75%  { transform: translateY(2px) scaleY(0.99); }
+     100% { transform: translateY(0px) scaleY(1); }
+}
+
+.ambulance-siren {
+     position: absolute;
+     top: 13.5%;
+     width: 24%;
+     aspect-ratio: 1;
+     border-radius: 50%;
+     pointer-events: none;
+     mix-blend-mode: screen;
+}
+
+.siren-red {
+     left: 33%;
+     background: radial-gradient(circle, rgba(255, 65, 65, .95) 0%, rgba(255, 45, 45, .45) 45%, transparent 74%);
+     animation: waiting-siren-red 0.56s ease-in-out infinite;
+}
+
+.siren-blue {
+     left: 52%;
+     background: radial-gradient(circle, rgba(70, 185, 255, .95) 0%, rgba(40, 145, 255, .45) 45%, transparent 74%);
+     animation: waiting-siren-blue 0.56s ease-in-out infinite;
+}
+
+@keyframes waiting-siren-red {
+     0%, 45%   { opacity: 0.95; transform: scale(1.1); }
+     50%, 100% { opacity: 0.12; transform: scale(0.75); }
+}
+
+@keyframes waiting-siren-blue {
+     0%, 48%   { opacity: 0.12; transform: scale(0.75); }
+     55%, 96%  { opacity: 0.95; transform: scale(1.1); }
+     100%      { opacity: 0.12; transform: scale(0.75); }
+}
+
+/* 4. Kim tiêm phản lực (Giữa phải): 0 -> -5 -> 0, 0.9s, delay 0.5s, rotate -1.5deg..+1deg */
+.anim-syringe {
+     animation: waiting-syringe-idle 0.9s ease-in-out 0.5s infinite;
+     transform-origin: 50% 80%;
+}
+
+@keyframes waiting-syringe-idle {
+     0%   { transform: translateY(0px) rotate(-1.5deg); }
+     50%  { transform: translateY(-5px) rotate(1deg); }
+     100% { transform: translateY(0px) rotate(-1.5deg); }
+}
+
+.syringe-flame {
+     position: absolute;
+     left: 8%;
+     top: 56%;
+     width: 19%;
+     aspect-ratio: 1.3;
+     background: radial-gradient(ellipse at right center, rgba(255, 245, 160, .95) 0%, rgba(255, 145, 35, .65) 48%, transparent 78%);
+     border-radius: 50%;
+     mix-blend-mode: screen;
+     animation: waiting-flame-flicker 0.22s ease-in-out infinite alternate;
+}
+
+@keyframes waiting-flame-flicker {
+     from { opacity: 0.55; transform: scaleX(0.92) scaleY(0.9); }
+     to   { opacity: 1; transform: scaleX(1.16) scaleY(1.08); }
+}
+
+/* 5. Nhân viên y tế (Xe xanh lá - Phải): 0 -> -9 -> +1 -> 0, 1.25s, delay 0.45s */
+.anim-staff {
+     animation: waiting-staff-idle 1.25s ease-in-out 0.45s infinite;
+     transform-origin: 50% 82%;
+}
+
+@keyframes waiting-staff-idle {
+     0%   { transform: translateY(0px); }
+     42%  { transform: translateY(-9px); }
+     76%  { transform: translateY(1px); }
+     100% { transform: translateY(0px); }
+}
+
+/* 6. Nút BẮT ĐẦU (Center Bottom): Scale(1.0 -> 1.04 -> 1.0) 1.5s + bàn tay TranslateY(0 -> -4px -> 0) */
+.waiting-start-wrap {
+     position: absolute;
+     z-index: 6;
+     left: 50%;
+     top: 79.8%;
+     transform: translate(-50%, -50%);
+}
+
+.waiting-start-btn {
+     display: inline-flex;
+     align-items: center;
+     justify-content: center;
+     gap: clamp(8px, 1vw, 14px);
+     padding: clamp(8px, 1.15vw, 15px) clamp(24px, 3.2vw, 44px);
+     color: #13284d;
+     background: linear-gradient(180deg, #ffe76e 0%, #ffb71c 62%, #f19608 100%);
+     border: clamp(2px, 0.35vw, 4px) solid #fff4b8;
+     border-radius: 999px;
+     box-shadow:
+          0 0 0 3px rgba(255, 198, 56, .48),
+          0 6px 0 #b86600,
+          0 12px 28px rgba(10, 26, 62, .45);
+     cursor: pointer;
+     animation: waiting-start-pulse 1.5s ease-in-out infinite;
+     transition: filter .15s ease;
+}
+
+.waiting-start-btn:hover {
+     filter: brightness(1.06);
+}
+
+.waiting-start-btn:active {
+     box-shadow:
+          0 0 0 3px rgba(255, 198, 56, .48),
+          0 3px 0 #b86600,
+          0 6px 16px rgba(10, 26, 62, .45);
+}
+
+.waiting-start-flag {
+     width: clamp(20px, 2.5vw, 34px);
+     height: clamp(18px, 2.2vw, 29px);
+     display: grid;
+     place-items: center;
+}
+
+.waiting-start-flag svg {
+     width: 100%;
+     height: 100%;
+}
+
+.waiting-start-btn strong {
+     font-size: clamp(14px, 2.15vw, 28px);
+     font-weight: 900;
+     letter-spacing: .04em;
+     line-height: 1;
+}
+
+@keyframes waiting-start-pulse {
+     0%, 100% { transform: scale(1); }
+     50%      { transform: scale(1.04); }
+}
+
+.waiting-hand-cursor {
+     position: absolute;
+     right: -7%;
+     bottom: -34%;
+     width: clamp(22px, 2.8vw, 38px);
+     pointer-events: none;
+     filter: drop-shadow(0 4px 6px rgba(9, 25, 58, .38));
+     animation: waiting-hand-bounce 1.5s ease-in-out infinite;
+}
+
+.waiting-hand-cursor svg {
+     display: block;
+     width: 100%;
+     height: auto;
+}
+
+@keyframes waiting-hand-bounce {
+     0%, 100% { transform: translateY(0px); }
+     50%      { transform: translateY(-4px); }
+}
+
+/* Bottom info pill hotspots */
+.waiting-pill-hotspot {
+     position: absolute;
+     bottom: 2.3%;
+     height: 6.4%;
+     background: transparent;
+     border: 0;
+     border-radius: 999px;
+     cursor: pointer;
+     transition: background .15s ease;
+}
+
+.waiting-pill-hotspot:hover {
+     background: rgba(255, 255, 255, .14);
+}
+
+.pill-leaderboard { left: 28.4%; width: 13.6%; }
+.pill-prizes { left: 43.9%; width: 12.2%; }
+.pill-guide { left: 57.9%; width: 13.6%; }
+
+.waiting-info-backdrop {
+     position: absolute;
+     z-index: 15;
+     inset: 0;
+     display: grid;
+     place-items: center;
+     padding: 16px;
+     background: rgba(5, 20, 48, .55);
+     backdrop-filter: blur(4px);
+}
+
+.waiting-info-card {
+     width: min(380px, 100%);
+     padding: 18px;
+     color: #eef6ff;
+     background: linear-gradient(155deg, #0d2a5c, #081c42);
+     border: 1.5px solid rgba(114, 212, 255, .45);
+     border-radius: 16px;
+     box-shadow: 0 18px 46px rgba(0, 10, 32, .56);
+}
+
+.waiting-info-head {
+     display: flex;
+     align-items: center;
+     justify-content: space-between;
+     margin-bottom: 10px;
+}
+
+.waiting-info-head h3 {
+     margin: 0;
+     color: #ffe270;
+     font-size: 16px;
+     font-weight: 800;
+}
+
+.waiting-info-head button {
+     width: 30px;
+     height: 30px;
+     display: grid;
+     place-items: center;
+     color: #cbe3ff;
+     background: rgba(255, 255, 255, .1);
+     border: 0;
+     border-radius: 8px;
+     cursor: pointer;
+}
+
+.waiting-info-text {
+     margin: 0;
+     font-size: 13px;
+     line-height: 1.55;
+     color: #dcecff;
+}
+
+.waiting-info-bullets {
+     margin: 0;
+     padding-left: 18px;
+     display: grid;
+     gap: 6px;
+     font-size: 13px;
+     line-height: 1.5;
+     color: #dcecff;
+}
+
+.waiting-info-list {
+     margin: 0;
+     padding: 0;
+     list-style: none;
+     display: grid;
+     gap: 6px;
+     max-height: 220px;
+     overflow-y: auto;
+}
+
+.waiting-info-list li {
+     display: flex;
+     align-items: center;
+     gap: 10px;
+     padding: 6px 10px;
+     background: rgba(255, 255, 255, .07);
+     border-radius: 8px;
+     font-size: 13px;
+}
+
+.waiting-info-list strong {
+     color: #ffd866;
+}

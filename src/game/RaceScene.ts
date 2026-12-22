@@ -69,6 +69,7 @@ export class RaceScene extends Phaser.Scene {
      private racers: Racer[] = []
      private runners: Runner[] = []
      private trackGraphics!: Phaser.GameObjects.Graphics
+     private ledGraphics!: Phaser.GameObjects.Graphics
      private readonly startLineX = scaleX(132)
      private readonly finishLineX = scaleX(1138)
      private raceOptions: StartRaceOptions | null = null
@@ -80,6 +81,7 @@ export class RaceScene extends Phaser.Scene {
      private winnerSeed = ''
      private random = Math.random
      private raceClock = 0
+     private ledClock = 0
      private confettiPieces: ConfettiPiece[] = []
      private readonly trackHeight = 620
      private readonly racerSize = 92
@@ -119,8 +121,12 @@ export class RaceScene extends Phaser.Scene {
           this.trackGraphics = this.add.graphics()
                .setScale(RACE_SCENE_WIDTH / DESIGN_WIDTH, 1)
                .setDepth(-10)
+          this.ledGraphics = this.add.graphics()
+               .setScale(RACE_SCENE_WIDTH / DESIGN_WIDTH, 1)
+               .setDepth(1.5)
           this.scale.on(Phaser.Scale.Events.RESIZE, this.redrawTrack, this)
           this.redrawTrack()
+          this.updateLedEffects()
           this.onReady(this)
      }
 
@@ -253,6 +259,8 @@ export class RaceScene extends Phaser.Scene {
           this.updateRunnerAnimations(seconds)
           this.animateRunners(seconds)
           this.updateConfetti(seconds)
+          this.ledClock += seconds * (this.phase === 'racing' ? 1.45 : this.phase === 'countdown' ? 1.85 : 1)
+          this.updateLedEffects()
      }
 
      private setPhase(phase: RacePhase) {
@@ -399,7 +407,7 @@ export class RaceScene extends Phaser.Scene {
                .filter((child) => child.getData('track-label'))
                .forEach((child) => child.destroy())
 
-          // Stadium backdrop below horizon & radiant sky above
+          // Stadium backdrop below horizon & radiant bright hospital sky above
           graphics.fillGradientStyle(0x092458, 0x0f3b85, 0x06183b, 0x092458, 1)
                .fillRect(0, 145, width, height - 145)
           graphics.fillGradientStyle(0x0d4298, 0x1a68c9, 0x6ac8f6, 0xc3f1ff, 1)
@@ -481,7 +489,6 @@ export class RaceScene extends Phaser.Scene {
                const innerTopY = 54
                const baseY = 144
 
-               // Soft ground/sky shadow behind building
                graphics.fillStyle(0x0b3a6e, 0.22).fillPoints([
                     { x: outerX + (isLeft ? -3 : 3), y: outerTopY + 5 },
                     { x: midX, y: midTopY + 5 },
@@ -490,7 +497,6 @@ export class RaceScene extends Phaser.Scene {
                     { x: outerX + (isLeft ? -3 : 3), y: baseY + 3 },
                ], true)
 
-               // Receding 3D glass curtain-wall wing toward center
                graphics.fillGradientStyle(0x145a9e, 0x2684c8, 0x38a5e0, 0x6dd5f7, 1)
                     .fillPoints([
                          { x: midX, y: midTopY },
@@ -499,7 +505,6 @@ export class RaceScene extends Phaser.Scene {
                          { x: midX, y: baseY },
                     ], true)
 
-               // Sunlit diagonal glass reflections & warm interior window glow
                const glassLowX = Math.min(midX, innerX)
                const glassHighX = Math.max(midX, innerX)
                const glassW = glassHighX - glassLowX
@@ -520,7 +525,6 @@ export class RaceScene extends Phaser.Scene {
                     { x: glassLowX + glassW * 0.36, y: baseY - 18 },
                ], true)
 
-               // Perspective floor-slab bands & vertical curtain-wall mullions
                for (const ratio of [0.28, 0.54, 0.78]) {
                     const yMid = midTopY + (baseY - midTopY) * ratio
                     const yInner = innerTopY + (baseY - innerTopY) * ratio
@@ -534,7 +538,6 @@ export class RaceScene extends Phaser.Scene {
                     graphics.lineStyle(1.5, 0x9be2fa, 0.7).lineBetween(bx, byTop, bx, baseY)
                }
 
-               // Sloped white roof cornice & ground glass canopy on glass wing
                graphics.fillStyle(0xffffff, 0.98).fillPoints([
                     { x: midX, y: midTopY - 4 },
                     { x: innerX + (isLeft ? 3 : -3), y: innerTopY - 3 },
@@ -551,7 +554,6 @@ export class RaceScene extends Phaser.Scene {
                graphics.fillStyle(0x88e3ff, 0.45).fillRect(glassLowX + 10, baseY - 14, glassW - 20, 10)
                graphics.fillStyle(0xffffff, 0.95).fillRect(glassLowX + 2, baseY - 21, glassW - 4, 3)
 
-               // Main angled architectural facade wall
                graphics.fillGradientStyle(0xffffff, 0xf3faff, 0xdfeffa, 0xcce4f5, 1)
                     .fillPoints([
                          { x: outerX, y: outerTopY },
@@ -559,7 +561,6 @@ export class RaceScene extends Phaser.Scene {
                          { x: midX, y: baseY },
                          { x: outerX, y: baseY },
                     ], true)
-               // Top sloped roof trim & 3D corner shadow rib
                graphics.fillStyle(0x2a97d4, 1).fillPoints([
                     { x: outerX, y: outerTopY - 4 },
                     { x: midX + (isLeft ? 2 : -2), y: midTopY - 4 },
@@ -575,12 +576,10 @@ export class RaceScene extends Phaser.Scene {
                graphics.lineStyle(2, 0xb8d8ee, 0.9).lineBetween(midX, midTopY, midX, baseY)
                graphics.fillStyle(0x134e86, 1).fillRect(Math.min(outerX, midX), baseY - 9, Math.abs(midX - outerX), 9)
 
-               // Crisp architectural signboard panel on main facade
                const panelX = isLeft ? 26 : 984
                const panelY = 42
                const panelWidth = 190
                const panelHeight = 76
-               // Department logo (transparent logo2.png) with no border
                const iconX = panelX + 31
                const iconY = panelY + panelHeight / 2
                graphics.fillStyle(0x11497d, 0.16).fillRoundedRect(panelX + 2, panelY + 3, panelWidth, panelHeight, 10)
@@ -608,7 +607,6 @@ export class RaceScene extends Phaser.Scene {
           drawHospital('left', 'KHOA THẨM MỸ &\nY HỌC TÁI TẠO', 0x159c85)
           drawHospital('right', 'KHOA GÂY MÊ\nHỒI SỨC', 0x2167a2)
 
-          // Framing trees & manicured campus shrubs
           drawTree(15, 145, 0.85)
           drawTree(1185, 145, 0.85)
           drawTree(348, 145, 0.56)
@@ -620,7 +618,6 @@ export class RaceScene extends Phaser.Scene {
           drawBush(996, 145, 0.75)
           drawBush(1142, 145, 0.85)
 
-          // Upper corner overhanging foliage
           graphics.fillStyle(0x167d47, 0.96)
                .fillCircle(6, 8, 22).fillCircle(26, 4, 16).fillCircle(4, 28, 14)
                .fillCircle(1194, 8, 22).fillCircle(1174, 4, 16).fillCircle(1196, 28, 14)
@@ -700,39 +697,18 @@ export class RaceScene extends Phaser.Scene {
                letterSpacing: 0.7,
           }).setOrigin(0.5).setDepth(2).setData('track-label', true)
 
-          // Neon stadium side wings flanking the track board
-          graphics.fillStyle(0x1ec8ff, 0.24)
-               .fillTriangle(0, 220, 24, 250, 0, 580)
-               .fillTriangle(width, 220, width - 24, 250, width, 580)
-          graphics.lineStyle(2, 0x8ef0ff, 0.45)
-               .lineBetween(4, 255, 19, 340)
-               .lineBetween(width - 4, 255, width - 19, 340)
-
-          graphics.fillStyle(0x062452, 0.36).fillRoundedRect(boardX + 2, top + 8, boardWidth, boardBottom - top, 24)
-          graphics.fillStyle(0x00b8ed, 0.27).fillRoundedRect(boardX - 5, top - 7, boardWidth + 10, boardBottom - top + 13, 24)
-          graphics.fillGradientStyle(0x102e5c, 0x173b6d, 0x07172f, 0x0b2444, 1)
-               .fillRoundedRect(boardX, top - 3, boardWidth, boardBottom - top + 4, 21)
-          graphics.lineStyle(11, 0x19c9ff, 0.2).strokeRoundedRect(boardX + 2, top - 1, boardWidth - 4, boardBottom - top, 18)
-          graphics.lineStyle(3, 0x9befff, 0.9).strokeRoundedRect(boardX + 4, top + 1, boardWidth - 8, boardBottom - top - 4, 16)
-          graphics.lineStyle(1.5, 0xffd45e, 0.78).strokeRoundedRect(boardX + 10, top + 7, boardWidth - 20, boardBottom - top - 16, 11)
+          // Dark cyber track housing & surface
+          graphics.fillStyle(0x041434, 0.52).fillRoundedRect(boardX + 2, top + 6, boardWidth, boardBottom - top, 22)
+          graphics.fillGradientStyle(0x0a214a, 0x102c5e, 0x061430, 0x091d42, 1)
+               .fillRoundedRect(boardX, top - 3, boardWidth, boardBottom - top + 4, 20)
 
           const surfaceX = this.trackLeft + 12
           const surfaceY = top + 12
           const surfaceWidth = width - surfaceX - this.trackRight - 12
           const surfaceHeight = boardBottom - surfaceY - 16
-          graphics.fillStyle(0x042550, 0.32).fillRoundedRect(surfaceX - 3, surfaceY + 4, surfaceWidth + 6, surfaceHeight + 2, 20)
-          graphics.fillGradientStyle(0x1c4777, 0x1a3e6c, 0x0b1c38, 0x102b4d, 1)
-               .fillRoundedRect(surfaceX, surfaceY, surfaceWidth, surfaceHeight, 18)
-          graphics.fillStyle(0x8bdfff, 0.07).fillRoundedRect(surfaceX + 4, surfaceY + 4, surfaceWidth - 8, surfaceHeight * 0.26, 15)
-          graphics.lineStyle(2, 0x83dff5, 0.64).strokeRoundedRect(surfaceX + 1, surfaceY + 1, surfaceWidth - 2, surfaceHeight - 2, 17)
-
-          for (let index = 0; index < 58; index += 1) {
-               const dashX = surfaceX + 18 + ((index * 137) % (surfaceWidth - 88))
-               const dashY = surfaceY + 18 + ((index * 71) % (surfaceHeight - 36))
-               const dashLength = 14 + (index % 5) * 7
-               graphics.lineStyle(index % 4 === 0 ? 1.5 : 1, index % 2 === 0 ? 0x8ceaff : 0xffffff, 0.12)
-                    .lineBetween(dashX, dashY, dashX + dashLength, dashY)
-          }
+          graphics.fillGradientStyle(0x13325f, 0x112b52, 0x091833, 0x0d2247, 1)
+               .fillRoundedRect(surfaceX, surfaceY, surfaceWidth, surfaceHeight, 16)
+          graphics.lineStyle(1.5, 0x55d8ff, 0.42).strokeRoundedRect(surfaceX + 1, surfaceY + 1, surfaceWidth - 2, surfaceHeight - 2, 15)
 
           const surfaceTop = surfaceY + 8
           const surfaceBottom = surfaceY + surfaceHeight - 8
@@ -740,34 +716,60 @@ export class RaceScene extends Phaser.Scene {
           const startLine = this.startLineX / sceneScale
           const finishLine = this.finishLineX / sceneScale
           const horizonY = (surfaceTop + surfaceBottom) / 2
-          graphics.fillStyle(0x5edfff, 0.055).fillTriangle(
+
+          // Subtle medical '+' watermark accents on track surface
+          const drawTrackCross = (cx: number, cy: number) => {
+               graphics.fillStyle(0x52d8ff, 0.09)
+                    .fillRect(cx - 10, cy - 3, 20, 6)
+                    .fillRect(cx - 3, cy - 10, 6, 20)
+          }
+          drawTrackCross(380, surfaceTop + 34)
+          drawTrackCross(665, surfaceTop + 34)
+          drawTrackCross(665, surfaceBottom - 36)
+
+          // Perspective track guidelines converging toward the finish gate
+          graphics.fillStyle(0x49d6ff, 0.05).fillTriangle(
                surfaceX + 8, surfaceTop,
                finishLine - 14, horizonY,
                surfaceX + 8, surfaceBottom,
           )
           for (let index = 0; index <= 8; index += 1) {
                const startY = surfaceTop + 12 + ((surfaceBottom - surfaceTop - 24) * index) / 8
-               const finishY = horizonY + (startY - horizonY) * 0.08
-               graphics.lineStyle(index === 4 ? 1.5 : 1, index % 2 === 0 ? 0x8ceaff : 0xf3cb72, index === 4 ? 0.2 : 0.13)
-                    .lineBetween(surfaceX + 8, startY, finishLine - 14, finishY)
+               const finishY = horizonY + (startY - horizonY) * 0.14
+               if (index === 4) {
+                    for (let seg = 0; seg < 24; seg += 1) {
+                         if (seg % 2 === 0) {
+                              const t0 = seg / 24
+                              const t1 = (seg + 0.72) / 24
+                              const x0 = surfaceX + 8 + (finishLine - 22 - surfaceX) * t0
+                              const x1 = surfaceX + 8 + (finishLine - 22 - surfaceX) * t1
+                              graphics.lineStyle(2, 0xcceeff, 0.28).lineBetween(x0, horizonY, x1, horizonY)
+                         }
+                    }
+               } else {
+                    graphics.lineStyle(1.1, index % 2 === 0 ? 0x62dfff : 0x74b8ff, 0.18)
+                         .lineBetween(surfaceX + 8, startY, finishLine - 14, finishY)
+               }
           }
-          graphics.fillStyle(0xffd14c, 0.22).fillRoundedRect(startLine - 8, surfaceTop, 16, surfaceBottom - surfaceTop, 7)
-          graphics.fillStyle(0xffe083, 0.92).fillRoundedRect(startLine - 2, surfaceTop, 4, surfaceBottom - surfaceTop, 2)
 
-          const checkerSize = 12
+          // Dashed glowing start line (alternating amber/red/cyan bars)
+          const startDashCount = 18
+          const startSpan = surfaceBottom - surfaceTop
+          for (let d = 0; d < startDashCount; d += 1) {
+               const y0 = surfaceTop + 6 + (startSpan - 12) * (d / startDashCount)
+               const y1 = y0 + (startSpan / startDashCount) * 0.62
+               const dashCol = d % 3 === 0 ? 0xffd95e : d % 3 === 1 ? 0xff5a6e : 0x6beeff
+               graphics.lineStyle(3.2, dashCol, 0.9).lineBetween(startLine, y0, startLine, y1)
+          }
+
+          // Angled 3D-perspective Checkered Finish Strip & Gate Base
+          const checkerSize = 11
           const finishWidth = checkerSize * 2
-          graphics.fillStyle(0x20d7ff, 0.2).fillRoundedRect(finishLine - 10, surfaceTop - 5, 20, surfaceBottom - surfaceTop + 10, 8)
-          graphics.lineStyle(7, 0x38dfff, 0.44)
-               .lineBetween(finishLine - 9, surfaceTop - 5, finishLine - 9, surfaceBottom + 5)
-               .lineBetween(finishLine + 9, surfaceTop - 5, finishLine + 9, surfaceBottom + 5)
-          graphics.lineStyle(3, 0xffd45e, 0.95)
-               .lineBetween(finishLine - 11, surfaceTop - 5, finishLine + 11, surfaceTop - 5)
-               .lineBetween(finishLine - 11, surfaceBottom + 5, finishLine + 11, surfaceBottom + 5)
-          graphics.fillStyle(0xf4fbff, 0.98).fillRect(finishLine - finishWidth / 2, surfaceTop, finishWidth, surfaceBottom - surfaceTop)
+          graphics.fillStyle(0xf4fbff, 0.96).fillRect(finishLine - finishWidth / 2, surfaceTop, finishWidth, surfaceBottom - surfaceTop)
           for (let row = 0; row < Math.ceil((surfaceBottom - surfaceTop) / checkerSize); row += 1) {
                for (let column = 0; column < 2; column += 1) {
                     if ((row + column) % 2 === 0) {
-                         graphics.fillStyle(0x08305e, 1).fillRect(
+                         graphics.fillStyle(0x0b2147, 1).fillRect(
                               finishLine - finishWidth / 2 + column * checkerSize,
                               surfaceTop + row * checkerSize,
                               checkerSize,
@@ -776,30 +778,224 @@ export class RaceScene extends Phaser.Scene {
                     }
                }
           }
-          graphics.lineStyle(2, 0xffd45e, 0.95)
+          graphics.lineStyle(2, 0x59ecff, 0.85)
                .lineBetween(finishLine - finishWidth / 2 - 2, surfaceTop, finishLine - finishWidth / 2 - 2, surfaceBottom)
                .lineBetween(finishLine + finishWidth / 2 + 2, surfaceTop, finishLine + finishWidth / 2 + 2, surfaceBottom)
-          graphics.fillStyle(0x09234c, 0.94).fillRoundedRect(finishLine - 34, surfaceTop - 25, 68, 18, 7)
-          graphics.lineStyle(1.5, 0xffd45e, 0.95).strokeRoundedRect(finishLine - 34, surfaceTop - 25, 68, 18, 7)
-          this.add.text(scaleX(finishLine), surfaceTop - 16, 'FINISH', {
-               fontFamily: '"Segoe UI", Arial, sans-serif',
-               fontSize: '9px',
-               fontStyle: 'bold',
-               color: '#fff2b0',
-               letterSpacing: 0.8,
-          }).setOrigin(0.5).setDepth(2).setData('track-label', true)
 
-          graphics.fillStyle(0xf7fbff, 0.95).fillRect(0, height - 14, width, 14)
-          graphics.lineStyle(1.5, 0x56d4ff, 0.7).lineBetween(0, height - 14, width, height - 14)
+          // 3D Neon Finish Arch Plaque above finish strip
+          graphics.fillStyle(0x0b1f47, 0.96).fillRoundedRect(finishLine - 42, surfaceTop - 28, 84, 22, 8)
+          this.add.text(scaleX(finishLine), surfaceTop - 17, 'FINISH', {
+               fontFamily: '"Segoe UI", Arial, sans-serif',
+               fontSize: '12px',
+               fontStyle: 'bold',
+               color: '#ffffff',
+               stroke: '#1b50a8',
+               strokeThickness: 3,
+               letterSpacing: 1.4,
+          }).setOrigin(0.5).setDepth(3).setData('track-label', true)
+
+          // Bottom checkered stadium apron
+          graphics.fillStyle(0xf2f8ff, 0.95).fillRect(0, height - 14, width, 14)
           const tileWidth = 22
           for (let x = 0; x < width; x += tileWidth) {
                if (Math.floor(x / tileWidth) % 2 === 0) {
-                    graphics.fillStyle(0x102e66, 1).fillRect(x, height - 14, tileWidth, 7)
-                    graphics.fillStyle(0x102e66, 1).fillRect(x + tileWidth / 2, height - 7, tileWidth / 2, 7)
+                    graphics.fillStyle(0x0b1f4a, 1).fillRect(x, height - 14, tileWidth, 7)
+                    graphics.fillStyle(0x0b1f4a, 1).fillRect(x + tileWidth / 2, height - 7, tileWidth / 2, 7)
                } else {
-                    graphics.fillStyle(0x102e66, 1).fillRect(x + tileWidth / 2, height - 14, tileWidth / 2, 7)
-                    graphics.fillStyle(0x102e66, 1).fillRect(x, height - 7, tileWidth / 2, 7)
+                    graphics.fillStyle(0x0b1f4a, 1).fillRect(x + tileWidth / 2, height - 14, tileWidth / 2, 7)
+                    graphics.fillStyle(0x0b1f4a, 1).fillRect(x, height - 7, tileWidth / 2, 7)
                }
+          }
+     }
+
+     private updateLedEffects() {
+          if (!this.ledGraphics) return
+          const graphics = this.ledGraphics
+          const width = 1200
+          const height = this.trackHeight
+          const top = this.trackTop
+          const boardX = this.trackLeft - 7
+          const boardWidth = width - boardX * 2
+          const boardBottom = height - 14
+          const surfaceY = top + 12
+          const surfaceHeight = boardBottom - surfaceY - 16
+          const surfaceTop = surfaceY + 8
+          const surfaceBottom = surfaceY + surfaceHeight - 8
+          const sceneScale = RACE_SCENE_WIDTH / DESIGN_WIDTH
+          const finishLine = this.finishLineX / sceneScale
+          const clock = this.ledClock
+
+          graphics.clear()
+
+          // 1. Continuous smooth flowing RGB LED tube around the full rounded track frame
+          const rx0 = boardX + 4
+          const ry0 = top + 1
+          const rx1 = boardX + boardWidth - 4
+          const ry1 = boardBottom - 4
+          const cornerR = 16
+          const perimeterPoints: { x: number; y: number }[] = []
+
+          const pushLine = (ax: number, ay: number, bx: number, by: number, steps: number) => {
+               for (let s = 0; s < steps; s += 1) {
+                    const t = s / steps
+                    perimeterPoints.push({ x: ax + (bx - ax) * t, y: ay + (by - ay) * t })
+               }
+          }
+          const pushArc = (cx: number, cy: number, a0: number, a1: number, steps: number) => {
+               for (let s = 0; s < steps; s += 1) {
+                    const a = a0 + (a1 - a0) * (s / steps)
+                    perimeterPoints.push({ x: cx + Math.cos(a) * cornerR, y: cy + Math.sin(a) * cornerR })
+               }
+          }
+
+          pushLine(rx0 + cornerR, ry0, rx1 - cornerR, ry0, 38)
+          pushArc(rx1 - cornerR, ry0 + cornerR, -Math.PI / 2, 0, 5)
+          pushLine(rx1, ry0 + cornerR, rx1, ry1 - cornerR, 14)
+          pushArc(rx1 - cornerR, ry1 - cornerR, 0, Math.PI / 2, 5)
+          pushLine(rx1 - cornerR, ry1, rx0 + cornerR, ry1, 38)
+          pushArc(rx0 + cornerR, ry1 - cornerR, Math.PI / 2, Math.PI, 5)
+          pushLine(rx0, ry1 - cornerR, rx0, ry0 + cornerR, 14)
+          pushArc(rx0 + cornerR, ry0 + cornerR, Math.PI, Math.PI * 1.5, 5)
+
+          const totalPts = perimeterPoints.length
+          for (let i = 0; i < totalPts; i += 1) {
+               const p0 = perimeterPoints[i]
+               const p1 = perimeterPoints[(i + 1) % totalPts]
+               const hue = ((i / totalPts - clock * 0.16) % 1 + 1) % 1
+               const rgb = Phaser.Display.Color.HSVToRGB(hue, 0.9, 1) as Phaser.Types.Display.ColorObject
+               const color = Phaser.Display.Color.GetColor(rgb.r, rgb.g, rgb.b)
+               // Multi-layered dazzling outer bloom + vivid tube + bright plasma core
+               graphics.lineStyle(22, color, 0.13).lineBetween(p0.x, p0.y, p1.x, p1.y)
+               graphics.lineStyle(14, color, 0.25).lineBetween(p0.x, p0.y, p1.x, p1.y)
+               graphics.lineStyle(6.4, color, 0.96).lineBetween(p0.x, p0.y, p1.x, p1.y)
+               graphics.lineStyle(2.2, 0xffffff, 0.8).lineBetween(p0.x, p0.y, p1.x, p1.y)
+
+               // Dreamy bloom flare orbs chasing along the LED rail
+               if (i % 6 === 0) {
+                    const pulse = 0.55 + 0.45 * Math.sin(clock * 5.5 + i * 0.45)
+                    graphics.fillStyle(color, 0.22 * pulse).fillCircle(p0.x, p0.y, 13)
+                    graphics.fillStyle(color, 0.42 * pulse).fillCircle(p0.x, p0.y, 6.5)
+                    graphics.fillStyle(0xffffff, 0.88 * pulse).fillCircle(p0.x, p0.y, 2.4)
+               }
+          }
+
+          // 2. Left & right outer stadium vertical RGB neon side bars (bigger & bloomy)
+          const leftBarX = 9
+          const rightBarX = width - 9
+          const barTop = top + 30
+          const barBottom = boardBottom - 30
+          const barSegments = 12
+          for (let s = 0; s < barSegments; s += 1) {
+               const y0 = barTop + ((barBottom - barTop) * s) / barSegments
+               const y1 = barTop + ((barBottom - barTop) * (s + 1)) / barSegments
+               const hueL = ((s / barSegments - clock * 0.24) % 1 + 1) % 1
+               const hueR = ((s / barSegments + 0.5 - clock * 0.24) % 1 + 1) % 1
+               const colL = Phaser.Display.Color.HSVToRGB(hueL, 0.92, 1) as Phaser.Types.Display.ColorObject
+               const colR = Phaser.Display.Color.HSVToRGB(hueR, 0.92, 1) as Phaser.Types.Display.ColorObject
+               const hexL = Phaser.Display.Color.GetColor(colL.r, colL.g, colL.b)
+               const hexR = Phaser.Display.Color.GetColor(colR.r, colR.g, colR.b)
+               graphics.lineStyle(18, hexL, 0.16).lineBetween(leftBarX, y0, leftBarX, y1)
+               graphics.lineStyle(10, hexL, 0.34).lineBetween(leftBarX, y0, leftBarX, y1)
+               graphics.lineStyle(4.8, hexL, 0.96).lineBetween(leftBarX, y0, leftBarX, y1)
+               graphics.lineStyle(1.8, 0xffffff, 0.72).lineBetween(leftBarX, y0, leftBarX, y1)
+               graphics.lineStyle(18, hexR, 0.16).lineBetween(rightBarX, y0, rightBarX, y1)
+               graphics.lineStyle(10, hexR, 0.34).lineBetween(rightBarX, y0, rightBarX, y1)
+               graphics.lineStyle(4.8, hexR, 0.96).lineBetween(rightBarX, y0, rightBarX, y1)
+               graphics.lineStyle(1.8, 0xffffff, 0.72).lineBetween(rightBarX, y0, rightBarX, y1)
+          }
+
+          // 3. Animated RGB/Neon chasing chevron groups (>>>>) inside the track & before finish
+          const drawChevronGroup = (
+               startX: number,
+               y: number,
+               count: number,
+               dir: 1 | -1,
+               hueOffset: number,
+          ) => {
+               for (let c = 0; c < count; c += 1) {
+                    const cx = startX + c * 11
+                    const wave = ((c - clock * 8 * dir) % count + count) % count
+                    const alpha = Math.max(0.24, 1 - wave * 0.2)
+                    const hue = ((hueOffset + c * 0.09 - clock * 0.22) % 1 + 1) % 1
+                    const colObj = Phaser.Display.Color.HSVToRGB(hue, 0.88, 1) as Phaser.Types.Display.ColorObject
+                    const col = Phaser.Display.Color.GetColor(colObj.r, colObj.g, colObj.b)
+                    const tip = cx + 5 * dir
+                    const tail = cx - 4 * dir
+                    graphics.lineStyle(6.5, col, alpha * 0.28)
+                         .lineBetween(tail, y - 6, tip, y)
+                         .lineBetween(tail, y + 6, tip, y)
+                    graphics.lineStyle(3.2, col, alpha)
+                         .lineBetween(tail, y - 6, tip, y)
+                         .lineBetween(tail, y + 6, tip, y)
+                    graphics.lineStyle(1.2, 0xffffff, alpha * 0.72)
+                         .lineBetween(tail, y - 6, tip, y)
+                         .lineBetween(tail, y + 6, tip, y)
+               }
+          }
+
+          // Start-area chevrons
+          drawChevronGroup(68, surfaceTop + 68, 4, 1, 0.52)
+          drawChevronGroup(68, surfaceTop + 178, 4, 1, 0.52)
+          drawChevronGroup(68, surfaceTop + 286, 4, 1, 0.92)
+          drawChevronGroup(68, surfaceTop + 382, 4, 1, 0.52)
+
+          // Mid-track & finish-approach RGB chevrons
+          drawChevronGroup(198, surfaceTop + 112, 4, 1, 0.55)
+          drawChevronGroup(754, surfaceTop + 46, 5, 1, 0.54)
+          drawChevronGroup(754, surfaceBottom - 46, 5, 1, 0.54)
+          drawChevronGroup(890, surfaceTop + 126, 4, -1, 0.84)
+          drawChevronGroup(890, surfaceBottom - 26, 4, -1, 0.84)
+
+          // 4. 3D Neon RGB Finish Arch & Dazzling Finish Line Glow
+          const archShift = clock * 0.3
+          const hueA = ((0.52 - archShift) % 1 + 1) % 1
+          const hueB = ((0.84 - archShift) % 1 + 1) % 1
+          const hueC = ((0.14 - archShift) % 1 + 1) % 1
+          const colAObj = Phaser.Display.Color.HSVToRGB(hueA, 0.88, 1) as Phaser.Types.Display.ColorObject
+          const colBObj = Phaser.Display.Color.HSVToRGB(hueB, 0.88, 1) as Phaser.Types.Display.ColorObject
+          const colCObj = Phaser.Display.Color.HSVToRGB(hueC, 0.88, 1) as Phaser.Types.Display.ColorObject
+          const colA = Phaser.Display.Color.GetColor(colAObj.r, colAObj.g, colAObj.b)
+          const colB = Phaser.Display.Color.GetColor(colBObj.r, colBObj.g, colBObj.b)
+          const colC = Phaser.Display.Color.GetColor(colCObj.r, colCObj.g, colCObj.b)
+
+          // Dazzling finish beam & dual glowing RGB rails along finish strip
+          const beamAlpha = (this.phase === 'racing' ? 0.28 : 0.19) + 0.08 * Math.sin(clock * 6)
+          graphics.lineStyle(22, colA, beamAlpha * 0.65).lineBetween(finishLine, surfaceTop, finishLine, surfaceBottom)
+          graphics.lineStyle(11, 0xffffff, beamAlpha * 0.45).lineBetween(finishLine, surfaceTop, finishLine, surfaceBottom)
+          graphics.lineStyle(10, colA, 0.26).lineBetween(finishLine - 15, surfaceTop, finishLine - 15, surfaceBottom)
+          graphics.lineStyle(4, colA, 0.96).lineBetween(finishLine - 15, surfaceTop, finishLine - 15, surfaceBottom)
+          graphics.lineStyle(1.6, 0xffffff, 0.78).lineBetween(finishLine - 15, surfaceTop, finishLine - 15, surfaceBottom)
+          graphics.lineStyle(10, colB, 0.26).lineBetween(finishLine + 15, surfaceTop, finishLine + 15, surfaceBottom)
+          graphics.lineStyle(4, colB, 0.96).lineBetween(finishLine + 15, surfaceTop, finishLine + 15, surfaceBottom)
+          graphics.lineStyle(1.6, 0xffffff, 0.78).lineBetween(finishLine + 15, surfaceTop, finishLine + 15, surfaceBottom)
+
+          // Dazzling neon arch bridge around FINISH plaque
+          graphics.lineStyle(16, colA, 0.2).strokeRoundedRect(finishLine - 48, surfaceTop - 32, 96, 30, 11)
+          graphics.lineStyle(9, colA, 0.42).strokeRoundedRect(finishLine - 45, surfaceTop - 30, 90, 26, 9)
+          graphics.lineStyle(4, colB, 0.98).strokeRoundedRect(finishLine - 42, surfaceTop - 28, 84, 22, 8)
+          graphics.lineStyle(1.8, 0xffffff, 0.85).strokeRoundedRect(finishLine - 40, surfaceTop - 26, 80, 18, 6)
+          graphics.lineStyle(1.6, colC, 0.92).strokeRoundedRect(finishLine - 38, surfaceTop - 24, 76, 14, 5)
+
+          // Arch diagonal side spotlights & dreamy RGB flare orbs around finish gate
+          graphics.fillStyle(colB, 0.14).fillTriangle(
+               finishLine + 16, surfaceTop - 4,
+               finishLine - 66, surfaceTop + 104,
+               finishLine - 14, surfaceTop + 104,
+          )
+          graphics.fillStyle(colA, 0.14).fillTriangle(
+               finishLine + 16, surfaceBottom + 4,
+               finishLine - 66, surfaceBottom - 104,
+               finishLine - 14, surfaceBottom - 104,
+          )
+          const sparkColors = [0x58f2ff, 0xff5bd6, 0xffe46b, 0x7bff9e]
+          for (let sp = 0; sp < 10; sp += 1) {
+               const sy = surfaceTop + 14 + ((surfaceBottom - surfaceTop - 28) * sp) / 9
+               const sx = finishLine + 24 + Math.sin(clock * 3.5 + sp * 1.9) * 8
+               const sa = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(clock * 7 + sp * 1.4))
+               const sc = sparkColors[sp % sparkColors.length]
+               graphics.fillStyle(sc, sa * 0.24).fillCircle(sx, sy, 8.5)
+               graphics.fillStyle(sc, sa * 0.72).fillCircle(sx, sy, 4)
+               graphics.fillStyle(0xffffff, sa).fillCircle(sx, sy, 1.8)
           }
      }
 

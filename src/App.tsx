@@ -24,6 +24,7 @@ import {
      X,
 } from 'lucide-react'
 import { CHARACTERS, getCharacter } from './data/characters'
+import WaitingScreen from './components/WaitingScreen'
 import RaceCanvas, { type RaceCanvasHandle } from './game/RaceCanvas'
 import type { RaceCallbacks } from './game/RaceScene'
 import type { RacePhase, RaceResult, Racer, RaceSettings } from './types'
@@ -128,6 +129,7 @@ function App() {
      const [namesToImport, setNamesToImport] = useState('')
      const [customCount, setCustomCount] = useState(String(initialRacers.length))
      const [copied, setCopied] = useState(false)
+     const [showWaiting, setShowWaiting] = useState(true)
      const [devModalOpen, setDevModalOpen] = useState(false)
      const [devWinnerNumber, setDevWinnerNumber] = useState<number | null>(() => readStoredDevWinnerNumber())
      const [devNumberInput, setDevNumberInput] = useState('')
@@ -438,7 +440,15 @@ function App() {
                     preload="auto"
                />
                <header className="topbar">
-                    <a className="brand" href="#home" aria-label="Trang chủ Đường đua may mắn">
+                    <a
+                         className="brand"
+                         href="#home"
+                         aria-label="Trang chủ Đường đua may mắn"
+                         onClick={(event) => {
+                              event.preventDefault()
+                              if (!isLocked) setShowWaiting(true)
+                         }}
+                    >
                          <img className="brand-logo" src="/assets/logo.png" alt="" />
                          <span className="brand-copy"><strong>Đường đua may mắn</strong><small>BỆNH VIỆN QUỐC TẾ CITY</small></span>
                     </a>
@@ -692,6 +702,18 @@ function App() {
 
                     <footer className="page-footer"><span>HẾT MÌNH CỔ VŨ · MAY MẮN VỀ ĐÍCH</span><span>ĐƯỜNG ĐUA MAY MẮN <span className="footer-cross">+</span></span></footer>
                </main>
+
+               {showWaiting && (
+                    <WaitingScreen
+                         soundOn={soundOn}
+                         onToggleSound={() => setSoundOn((on) => !on)}
+                         onOpenCrew={() => setCrewOpen(true)}
+                         onOpenSettings={() => setSettingsOpen(true)}
+                         onToggleFullscreen={toggleFullscreen}
+                         onStart={() => setShowWaiting(false)}
+                         results={results}
+                    />
+               )}
 
                {settingsOpen && (
                     <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false) }}>
