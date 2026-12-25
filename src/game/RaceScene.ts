@@ -37,6 +37,7 @@ interface Runner {
      racer: Racer
      image: Phaser.GameObjects.Sprite
      trail: Phaser.GameObjects.Graphics
+     trailVisible: boolean
      label: Phaser.GameObjects.Text
      numberLabel: Phaser.GameObjects.Text
      simulation: RacerRaceState | null
@@ -68,9 +69,11 @@ export class RaceScene extends Phaser.Scene {
      private callbacks: RaceCallbacks | null = null
      private racers: Racer[] = []
      private runners: Runner[] = []
+     private runnersById = new Map<string, Runner>()
      private trackGraphics!: Phaser.GameObjects.Graphics
      private ledGraphics!: Phaser.GameObjects.Graphics
      private readonly startLineX = scaleX(132)
+     private readonly startRunnerX = this.startLineX - 66
      private readonly finishLineX = scaleX(1138)
      private raceOptions: StartRaceOptions | null = null
      private raceEngine: RaceEngine | null = null
@@ -86,8 +89,6 @@ export class RaceScene extends Phaser.Scene {
      private readonly trackHeight = 620
      private readonly racerSize = 92
      private readonly trackTop = 150
-     private readonly trackLeft = 28
-     private readonly trackRight = 28
      private showNames = false
      private showNumbers = true
 
@@ -152,11 +153,10 @@ export class RaceScene extends Phaser.Scene {
                } else {
                     const rankedIds = this.raceEngine?.getRankings().map((state) => state.racer.id)
                          ?? this.runners.map((runner) => runner.racer.id)
-                    const runnersById = new Map(this.runners.map((runner) => [runner.racer.id, runner]))
                     const labeledYPositions: number[] = []
                     for (const id of rankedIds) {
                          if (visibleNumbers.size >= 10) break
-                         const runner = runnersById.get(id)
+                         const runner = this.runnersById.get(id)
                          if (!runner || labeledYPositions.some((position) => Math.abs(position - runner.positionY) < 30)) continue
                          visibleNumbers.add(id)
                          labeledYPositions.push(runner.positionY)
@@ -224,6 +224,7 @@ export class RaceScene extends Phaser.Scene {
                runner.image.setPosition(runner.positionX, runner.positionY)
                runner.image.setRotation(0)
                runner.trail.setVisible(false)
+               runner.trailVisible = false
                this.setRunnerAnimation(runner, 'idle', true)
           })
           this.setPhase('setup')
@@ -297,7 +298,7 @@ export class RaceScene extends Phaser.Scene {
 
      private getLateralBounds() {
           return {
-               minimum: this.trackTop + 43,
+               minimum: this.trackTop + 56,
                maximum: this.trackHeight - 47,
           }
      }
@@ -332,7 +333,7 @@ export class RaceScene extends Phaser.Scene {
           })
           this.runners = this.racers.map((racer, index) => {
                const character = getCharacter(racer.characterId)
-               const startX = this.startLineX
+               const startX = this.startRunnerX
                const simulation = simulationById.get(racer.id) ?? null
                const startY = simulation
                     ? this.getRunnerY(simulation.position.lateralOffset)
@@ -365,6 +366,7 @@ export class RaceScene extends Phaser.Scene {
                     racer,
                     image,
                     trail,
+                    trailVisible: false,
                     label,
                     numberLabel,
                     simulation,
@@ -385,6 +387,7 @@ export class RaceScene extends Phaser.Scene {
                     animationFrame: 0,
                }
           })
+          this.runnersById = new Map(this.runners.map((runner) => [runner.racer.id, runner]))
           this.setDisplayOptions(this.showNames, this.showNumbers)
      }
 
@@ -398,8 +401,8 @@ export class RaceScene extends Phaser.Scene {
           const width = 1200
           const height = this.trackHeight
           const top = this.trackTop
-          const boardX = this.trackLeft - 7
-          const boardWidth = width - boardX * 2
+          const boardX = 0
+          const boardWidth = width
           const boardBottom = height - 14
 
           graphics.clear()
@@ -588,8 +591,14 @@ export class RaceScene extends Phaser.Scene {
                graphics.fillStyle(accent, 0.1).fillRoundedRect(panelX + 4, panelY + 4, panelWidth - 8, 9, 5)
 
                if (this.textures.exists('hospital-dept-logo')) {
+                    const logoTexture = this.textures.get('hospital-dept-logo').getSourceImage() as HTMLImageElement
+                    const maxLogoW = 48
+                    const maxLogoH = 44
+                    const aspect = logoTexture.height > 0 ? logoTexture.width / logoTexture.height : 1
+                    const logoW = aspect >= maxLogoW / maxLogoH ? maxLogoW : maxLogoH * aspect
+                    const logoH = logoW / aspect
                     this.add.image(scaleX(iconX), iconY + 1, 'hospital-dept-logo')
-                         .setDisplaySize(46, 46)
+                         .setDisplaySize(logoW, logoH)
                          .setDepth(1)
                          .setData('track-label', true)
                }
@@ -676,7 +685,7 @@ export class RaceScene extends Phaser.Scene {
                strokeThickness: 7,
                shadow: { color: '#061d49', blur: 4, fill: true, offsetY: 3 },
           }).setOrigin(0.5).setDepth(2).setData('track-label', true)
-          this.add.text(scaleX(600), 91, 'CHUNG MỘT HÀNH TRÌNH · VƯƠN BƯỚC TƯƠNG LAI', {
+          this.add.text(scaleX(600), 91, 'CHUNG MỘT HÀNH TRÌNH · VỮNG BƯỚC TƯƠNG LAI', {
                fontFamily: '"Segoe UI", Arial, sans-serif',
                fontSize: '10px',
                fontStyle: 'bold',
@@ -697,18 +706,18 @@ export class RaceScene extends Phaser.Scene {
                letterSpacing: 0.7,
           }).setOrigin(0.5).setDepth(2).setData('track-label', true)
 
-          // Dark cyber track housing & surface
-          graphics.fillStyle(0x041434, 0.52).fillRoundedRect(boardX + 2, top + 6, boardWidth, boardBottom - top, 22)
+          // Dark cyber track housing & surface extending full edge-to-edge width
+          graphics.fillStyle(0x041434, 0.52).fillRect(boardX, top + 6, boardWidth, boardBottom - top)
           graphics.fillGradientStyle(0x0a214a, 0x102c5e, 0x061430, 0x091d42, 1)
-               .fillRoundedRect(boardX, top - 3, boardWidth, boardBottom - top + 4, 20)
+               .fillRect(boardX, top - 3, boardWidth, boardBottom - top + 4)
 
-          const surfaceX = this.trackLeft + 12
+          const surfaceX = 8
           const surfaceY = top + 12
-          const surfaceWidth = width - surfaceX - this.trackRight - 12
+          const surfaceWidth = width - surfaceX * 2
           const surfaceHeight = boardBottom - surfaceY - 16
           graphics.fillGradientStyle(0x13325f, 0x112b52, 0x091833, 0x0d2247, 1)
-               .fillRoundedRect(surfaceX, surfaceY, surfaceWidth, surfaceHeight, 16)
-          graphics.lineStyle(1.5, 0x55d8ff, 0.42).strokeRoundedRect(surfaceX + 1, surfaceY + 1, surfaceWidth - 2, surfaceHeight - 2, 15)
+               .fillRoundedRect(surfaceX, surfaceY, surfaceWidth, surfaceHeight, 10)
+          graphics.lineStyle(1.5, 0x55d8ff, 0.42).strokeRoundedRect(surfaceX + 1, surfaceY + 1, surfaceWidth - 2, surfaceHeight - 2, 9)
 
           const surfaceTop = surfaceY + 8
           const surfaceBottom = surfaceY + surfaceHeight - 8
@@ -728,10 +737,11 @@ export class RaceScene extends Phaser.Scene {
           drawTrackCross(665, surfaceBottom - 36)
 
           // Perspective track guidelines converging toward the finish gate
+          const laneOriginX = startLine + 12
           graphics.fillStyle(0x49d6ff, 0.05).fillTriangle(
-               surfaceX + 8, surfaceTop,
+               laneOriginX, surfaceTop,
                finishLine - 14, horizonY,
-               surfaceX + 8, surfaceBottom,
+               laneOriginX, surfaceBottom,
           )
           for (let index = 0; index <= 8; index += 1) {
                const startY = surfaceTop + 12 + ((surfaceBottom - surfaceTop - 24) * index) / 8
@@ -741,26 +751,51 @@ export class RaceScene extends Phaser.Scene {
                          if (seg % 2 === 0) {
                               const t0 = seg / 24
                               const t1 = (seg + 0.72) / 24
-                              const x0 = surfaceX + 8 + (finishLine - 22 - surfaceX) * t0
-                              const x1 = surfaceX + 8 + (finishLine - 22 - surfaceX) * t1
+                              const x0 = laneOriginX + (finishLine - 22 - laneOriginX) * t0
+                              const x1 = laneOriginX + (finishLine - 22 - laneOriginX) * t1
                               graphics.lineStyle(2, 0xcceeff, 0.28).lineBetween(x0, horizonY, x1, horizonY)
                          }
                     }
                } else {
                     graphics.lineStyle(1.1, index % 2 === 0 ? 0x62dfff : 0x74b8ff, 0.18)
-                         .lineBetween(surfaceX + 8, startY, finishLine - 14, finishY)
+                         .lineBetween(laneOriginX, startY, finishLine - 14, finishY)
                }
           }
 
-          // Dashed glowing start line (alternating amber/red/cyan bars)
-          const startDashCount = 18
-          const startSpan = surfaceBottom - surfaceTop
-          for (let d = 0; d < startDashCount; d += 1) {
-               const y0 = surfaceTop + 6 + (startSpan - 12) * (d / startDashCount)
-               const y1 = y0 + (startSpan / startDashCount) * 0.62
-               const dashCol = d % 3 === 0 ? 0xffd95e : d % 3 === 1 ? 0xff5a6e : 0x6beeff
-               graphics.lineStyle(3.2, dashCol, 0.9).lineBetween(startLine, y0, startLine, y1)
+          // Bold, high-contrast Start Line Strip (gold & white racing stripes + glowing rails + START arch)
+          const startStripWidth = 20
+          const startStripX = startLine - startStripWidth / 2
+          const startStripH = surfaceBottom - surfaceTop
+          // Subtle warm staging bay highlight behind start line
+          graphics.fillStyle(0x164b80, 0.32).fillRect(surfaceX + 2, surfaceTop, startStripX - surfaceX - 2, startStripH)
+          // Crisp dark outline backing
+          graphics.fillStyle(0x091f45, 0.96).fillRect(startStripX - 2, surfaceTop, startStripWidth + 4, startStripH)
+          // Clean bold alternating gold & bright white blocks across full track height
+          const startStripeHeight = 14
+          const startRows = Math.ceil(startStripH / startStripeHeight)
+          for (let row = 0; row < startRows; row += 1) {
+               const sy = surfaceTop + row * startStripeHeight
+               const sh = Math.min(startStripeHeight, surfaceBottom - sy)
+               const isGold = row % 2 === 0
+               graphics.fillStyle(isGold ? 0xffd84d : 0xf4fbff, 1).fillRect(startStripX, sy, startStripWidth / 2, sh)
+               graphics.fillStyle(isGold ? 0xf4fbff : 0xffd84d, 1).fillRect(startStripX + startStripWidth / 2, sy, startStripWidth / 2, sh)
           }
+          // Solid outer gold (left) & cyan (right) start line borders
+          graphics.lineStyle(2.5, 0xffd44d, 0.98).lineBetween(startStripX - 2, surfaceTop, startStripX - 2, surfaceBottom)
+          graphics.lineStyle(2.5, 0x59ecff, 0.98).lineBetween(startStripX + startStripWidth + 2, surfaceTop, startStripX + startStripWidth + 2, surfaceBottom)
+
+          // Top START gate plaque matching FINISH arch
+          graphics.fillStyle(0x0b1f47, 0.96).fillRoundedRect(startLine - 36, surfaceTop - 28, 72, 22, 8)
+          graphics.lineStyle(2, 0xffd44d, 0.96).strokeRoundedRect(startLine - 36, surfaceTop - 28, 72, 22, 8)
+          this.add.text(scaleX(startLine), surfaceTop - 17, 'START', {
+               fontFamily: '"Segoe UI", Arial, sans-serif',
+               fontSize: '12px',
+               fontStyle: 'bold',
+               color: '#ffe57a',
+               stroke: '#102956',
+               strokeThickness: 3,
+               letterSpacing: 1.4,
+          }).setOrigin(0.5).setDepth(3).setData('track-label', true)
 
           // Angled 3D-perspective Checkered Finish Strip & Gate Base
           const checkerSize = 11
@@ -814,25 +849,24 @@ export class RaceScene extends Phaser.Scene {
           const width = 1200
           const height = this.trackHeight
           const top = this.trackTop
-          const boardX = this.trackLeft - 7
-          const boardWidth = width - boardX * 2
           const boardBottom = height - 14
           const surfaceY = top + 12
           const surfaceHeight = boardBottom - surfaceY - 16
           const surfaceTop = surfaceY + 8
           const surfaceBottom = surfaceY + surfaceHeight - 8
           const sceneScale = RACE_SCENE_WIDTH / DESIGN_WIDTH
+          const startLine = this.startLineX / sceneScale
           const finishLine = this.finishLineX / sceneScale
           const clock = this.ledClock
 
           graphics.clear()
 
-          // 1. Continuous smooth flowing RGB LED tube around the full rounded track frame
-          const rx0 = boardX + 4
+          // 1. Continuous smooth flowing RGB LED tube around the full edge-to-edge track frame
+          const rx0 = 4
           const ry0 = top + 1
-          const rx1 = boardX + boardWidth - 4
+          const rx1 = width - 4
           const ry1 = boardBottom - 4
-          const cornerR = 16
+          const cornerR = 10
           const perimeterPoints: { x: number; y: number }[] = []
 
           const pushLine = (ax: number, ay: number, bx: number, by: number, steps: number) => {
@@ -879,30 +913,13 @@ export class RaceScene extends Phaser.Scene {
                }
           }
 
-          // 2. Left & right outer stadium vertical RGB neon side bars (bigger & bloomy)
-          const leftBarX = 9
-          const rightBarX = width - 9
-          const barTop = top + 30
-          const barBottom = boardBottom - 30
-          const barSegments = 12
-          for (let s = 0; s < barSegments; s += 1) {
-               const y0 = barTop + ((barBottom - barTop) * s) / barSegments
-               const y1 = barTop + ((barBottom - barTop) * (s + 1)) / barSegments
-               const hueL = ((s / barSegments - clock * 0.24) % 1 + 1) % 1
-               const hueR = ((s / barSegments + 0.5 - clock * 0.24) % 1 + 1) % 1
-               const colL = Phaser.Display.Color.HSVToRGB(hueL, 0.92, 1) as Phaser.Types.Display.ColorObject
-               const colR = Phaser.Display.Color.HSVToRGB(hueR, 0.92, 1) as Phaser.Types.Display.ColorObject
-               const hexL = Phaser.Display.Color.GetColor(colL.r, colL.g, colL.b)
-               const hexR = Phaser.Display.Color.GetColor(colR.r, colR.g, colR.b)
-               graphics.lineStyle(18, hexL, 0.16).lineBetween(leftBarX, y0, leftBarX, y1)
-               graphics.lineStyle(10, hexL, 0.34).lineBetween(leftBarX, y0, leftBarX, y1)
-               graphics.lineStyle(4.8, hexL, 0.96).lineBetween(leftBarX, y0, leftBarX, y1)
-               graphics.lineStyle(1.8, 0xffffff, 0.72).lineBetween(leftBarX, y0, leftBarX, y1)
-               graphics.lineStyle(18, hexR, 0.16).lineBetween(rightBarX, y0, rightBarX, y1)
-               graphics.lineStyle(10, hexR, 0.34).lineBetween(rightBarX, y0, rightBarX, y1)
-               graphics.lineStyle(4.8, hexR, 0.96).lineBetween(rightBarX, y0, rightBarX, y1)
-               graphics.lineStyle(1.8, 0xffffff, 0.72).lineBetween(rightBarX, y0, rightBarX, y1)
-          }
+          // 2. Glowing Start Line pulse rails
+          const startGlow = 0.24 + 0.1 * Math.sin(clock * 5.2)
+          graphics.lineStyle(18, 0xffd44d, startGlow * 0.45).lineBetween(startLine, surfaceTop, startLine, surfaceBottom)
+          graphics.lineStyle(8, 0xffd44d, startGlow).lineBetween(startLine - 12, surfaceTop, startLine - 12, surfaceBottom)
+          graphics.lineStyle(8, 0x59ecff, startGlow).lineBetween(startLine + 12, surfaceTop, startLine + 12, surfaceBottom)
+          graphics.lineStyle(10, 0xffd44d, 0.22).strokeRoundedRect(startLine - 38, surfaceTop - 30, 76, 26, 9)
+          graphics.lineStyle(2.5, 0xffe47a, 0.85 + 0.15 * Math.sin(clock * 6)).strokeRoundedRect(startLine - 36, surfaceTop - 28, 72, 22, 8)
 
           // 3. Animated RGB/Neon chasing chevron groups (>>>>) inside the track & before finish
           const drawChevronGroup = (
@@ -933,14 +950,14 @@ export class RaceScene extends Phaser.Scene {
                }
           }
 
-          // Start-area chevrons
-          drawChevronGroup(68, surfaceTop + 68, 4, 1, 0.52)
-          drawChevronGroup(68, surfaceTop + 178, 4, 1, 0.52)
-          drawChevronGroup(68, surfaceTop + 286, 4, 1, 0.92)
-          drawChevronGroup(68, surfaceTop + 382, 4, 1, 0.52)
+          // Launch chevrons just ahead of the start line (keeps staging area clean)
+          drawChevronGroup(startLine + 24, surfaceTop + 68, 4, 1, 0.14)
+          drawChevronGroup(startLine + 24, surfaceTop + 178, 4, 1, 0.52)
+          drawChevronGroup(startLine + 24, surfaceTop + 286, 4, 1, 0.92)
+          drawChevronGroup(startLine + 24, surfaceTop + 382, 4, 1, 0.52)
 
           // Mid-track & finish-approach RGB chevrons
-          drawChevronGroup(198, surfaceTop + 112, 4, 1, 0.55)
+          drawChevronGroup(290, surfaceTop + 112, 4, 1, 0.55)
           drawChevronGroup(754, surfaceTop + 46, 5, 1, 0.54)
           drawChevronGroup(754, surfaceBottom - 46, 5, 1, 0.54)
           drawChevronGroup(890, surfaceTop + 126, 4, -1, 0.84)
@@ -1030,11 +1047,10 @@ export class RaceScene extends Phaser.Scene {
           const visibleNumbers = new Set<string>()
           const visibleNames = new Set<string>()
           if (this.runners.length > 12) {
-               const runnersById = new Map(this.runners.map((runner) => [runner.racer.id, runner]))
                const numberLabelY: number[] = []
                const nameLabelY: number[] = []
                for (const state of rankings) {
-                    const runner = runnersById.get(state.racer.id)
+                    const runner = this.runnersById.get(state.racer.id)
                     if (!runner) continue
                     if (visibleNumbers.size < 10
                          && !numberLabelY.some((position) => Math.abs(position - runner.positionY) < 30)) {
@@ -1108,16 +1124,18 @@ export class RaceScene extends Phaser.Scene {
                     || activeEvent === 'final-sprint'
                     || runner.overtakingUntil > this.raceClock
                )
-               runner.trail
-                    .setVisible(trailVisible)
-                    .setPosition(runner.positionX, runner.positionY + bounce - 12)
-                    .setDepth(3 + runner.positionY / 1000)
+               if (trailVisible !== runner.trailVisible) {
+                    runner.trailVisible = trailVisible
+                    runner.trail.setVisible(trailVisible)
+               }
                if (trailVisible) {
                     const trailLength = 38 + velocityRatio * 40
                     const pulse = 0.82 + Math.sin(this.raceClock * 18 + runner.wobble) * 0.18
                     const boosted = activeEvent === 'final-sprint' || runner.overtakingUntil > this.raceClock
                     const trailGlow = boosted ? 0.42 : 0.32
                     runner.trail
+                         .setPosition(runner.positionX, runner.positionY + bounce - 12)
+                         .setDepth(3 + runner.positionY / 1000)
                          .clear()
                          .lineStyle(12, 0x28d9f4, trailGlow * pulse)
                          .lineBetween(-trailLength, -3, -12, -6)
@@ -1135,12 +1153,16 @@ export class RaceScene extends Phaser.Scene {
                runner.image.setRotation(racerFrozen ? 0 : Math.sin(this.raceClock * 3 + runner.wobble) * (racerRunning ? 0.08 : 0.012))
                const squash = racerFrozen ? 1 : 1 + Math.sin(this.raceClock * 9 + runner.wobble) * (racerRunning ? 0.065 : 0.007)
                runner.image.setScale(runner.baseScaleX * squash, runner.baseScaleY / squash)
-               runner.label
-                    .setPosition(runner.positionX, runner.positionY - this.racerSize * 0.48 + Math.sin(this.raceClock * 2 + index) * 0.5)
-                    .setDepth(7 + runner.positionY / 1000)
-               runner.numberLabel
-                    .setPosition(runner.positionX, runner.positionY - this.racerSize * 0.56)
-                    .setDepth(8 + runner.positionY / 1000)
+               if (runner.label.visible) {
+                    runner.label
+                         .setPosition(runner.positionX, runner.positionY - this.racerSize * 0.48 + Math.sin(this.raceClock * 2 + index) * 0.5)
+                         .setDepth(7 + runner.positionY / 1000)
+               }
+               if (runner.numberLabel.visible) {
+                    runner.numberLabel
+                         .setPosition(runner.positionX, runner.positionY - this.racerSize * 0.56)
+                         .setDepth(8 + runner.positionY / 1000)
+               }
           })
      }
 
@@ -1171,6 +1193,7 @@ export class RaceScene extends Phaser.Scene {
           const lateralForces = new Float32Array(this.runners.length)
           const desiredGapX = 104
           const desiredGapY = 100
+          const maxNeighborChecks = 16
           active.forEach((runner) => {
                const index = runnerIndices.get(runner)
                if (index === undefined) return
@@ -1178,12 +1201,15 @@ export class RaceScene extends Phaser.Scene {
                if (currentY === undefined) return
                const cellX = Math.floor(runner.positionX / cellSize)
                const cellY = Math.floor(currentY / cellSize)
-               for (let offsetX = -1; offsetX <= 1; offsetX += 1) {
-                    for (let offsetY = -1; offsetY <= 1; offsetY += 1) {
+               let checks = 0
+               for (let offsetX = -1; offsetX <= 1 && checks < maxNeighborChecks; offsetX += 1) {
+                    for (let offsetY = -1; offsetY <= 1 && checks < maxNeighborChecks; offsetY += 1) {
                          const neighbors = cells.get(`${cellX + offsetX}:${cellY + offsetY}`)
                          if (!neighbors) continue
                          for (const otherIndex of neighbors) {
                               if (otherIndex <= index) continue
+                              if (checks >= maxNeighborChecks) break
+                              checks += 1
                               const other = this.runners[otherIndex]
                               const otherY = yByRunner.get(otherIndex)
                               if (otherY === undefined) continue

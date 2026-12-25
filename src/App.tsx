@@ -19,8 +19,6 @@ import {
      Trash2,
      Trophy,
      UsersRound,
-     Volume2,
-     VolumeX,
      X,
 } from 'lucide-react'
 import { CHARACTERS, getCharacter } from './data/characters'
@@ -69,7 +67,7 @@ const initialRacers = createRacers(
           (_, index) => defaultRacerName(index + 1),
      ),
 )
-const MAX_RACERS = 200
+const MAX_RACERS = 400
 const DEV_WINNER_STORAGE_KEY = 'lucky-race-dev-winner-number'
 
 const readStoredDevWinnerNumber = (): number | null => {
@@ -145,13 +143,44 @@ function App() {
           volume: 0.55,
      })
 
-     const playMusic = () => {
+     const playMusic = (forceUnmute = false) => {
           const music = musicRef.current
-          if (!music || !soundOn || settings.volume <= 0) return
+          if (!music) return false
+          const effectiveSoundOn = forceUnmute ? true : soundOn
+          if (!effectiveSoundOn || settings.volume <= 0) return false
           music.volume = settings.volume
           music.muted = false
-          void music.play().catch((error: unknown) => {
-               console.error('Unable to play race music:', error)
+          const playPromise = music.play()
+          if (playPromise) {
+               void playPromise.catch((error: unknown) => {
+                    if (error instanceof DOMException && error.name === 'NotAllowedError') return
+                    console.error('Unable to play race music:', error)
+               })
+          }
+          return true
+     }
+
+     const stopVictorySound = () => {
+          const victorySound = victorySoundRef.current
+          if (!victorySound) return
+          victorySound.pause()
+          victorySound.currentTime = 0
+     }
+
+     const toggleSound = () => {
+          setSoundOn((on) => {
+               const nextOn = !on
+               const music = musicRef.current
+               if (music) {
+                    if (!nextOn) {
+                         music.muted = true
+                    } else if (settings.volume > 0 && phase !== 'paused' && phase !== 'finished') {
+                         music.volume = settings.volume
+                         music.muted = false
+                         void music.play().catch(() => {})
+                    }
+               }
+               return nextOn
           })
      }
 
@@ -162,6 +191,7 @@ function App() {
           victorySound.volume = settings.volume
           victorySound.muted = false
           void victorySound.play().catch((error: unknown) => {
+               if (error instanceof DOMException && error.name === 'NotAllowedError') return
                console.error('Unable to play victory sound:', error)
           })
      }
@@ -169,22 +199,63 @@ function App() {
      useEffect(() => {
           const music = musicRef.current
           const victorySound = victorySoundRef.current
-          if (music) {
-               music.volume = settings.volume
-               music.muted = !soundOn || settings.volume <= 0
-
-               if (phase === 'paused' || phase === 'finished' || phase === 'setup') {
-                    music.pause()
-                    if (phase !== 'paused') music.currentTime = 0
-               } else if (soundOn && settings.volume > 0 && music.paused) {
-                    playMusic()
-               }
-          }
           if (victorySound) {
                victorySound.volume = settings.volume
                victorySound.muted = !soundOn || settings.volume <= 0
           }
-     }, [phase, settings.volume, soundOn])
+          if (!music) return
+
+          music.volume = settings.volume
+          music.muted = !soundOn || settings.volume <= 0
+
+          const shouldPlay = soundOn && settings.volume > 0 && phase !== 'paused' && phase !== 'finished'
+          if (!shouldPlay) {
+               music.pause()
+               return
+          }
+
+          stopVictorySound()
+
+          let disposed = false
+          const removeUnlockListeners = () => {
+               window.removeEventListener('pointerdown', handleFirstInteraction)
+               window.removeEventListener('keydown', handleFirstInteraction)
+               window.removeEventListener('touchstart', handleFirstInteraction)
+          }
+          const tryStartMusic = () => {
+               if (disposed || !musicRef.current) return
+               const currentMusic = musicRef.current
+               currentMusic.volume = settings.volume
+               currentMusic.muted = false
+               if (!currentMusic.paused) {
+                    removeUnlockListeners()
+                    return
+               }
+               void currentMusic.play()
+                    .then(() => {
+                         removeUnlockListeners()
+                    })
+                    .catch((error: unknown) => {
+                         if (error instanceof DOMException && error.name === 'NotAllowedError') return
+                         console.error('Unable to play race music:', error)
+                    })
+          }
+          const handleFirstInteraction = () => {
+               tryStartMusic()
+          }
+
+          if (music.paused) {
+               window.addEventListener('pointerdown', handleFirstInteraction, { passive: true })
+               window.addEventListener('keydown', handleFirstInteraction, { passive: true })
+               window.addEventListener('touchstart', handleFirstInteraction, { passive: true })
+               tryStartMusic()
+          }
+
+          return () => {
+               disposed = true
+               removeUnlockListeners()
+          }
+     }, [phase, settings.volume, soundOn, showWaiting])
 
      useEffect(() => {
           const handleKeyDown = (event: KeyboardEvent) => {
@@ -326,6 +397,7 @@ function App() {
 
      const startRace = (racersForRace = racers) => {
           if (!ready || racersForRace.length < 2) return
+          stopVictorySound()
           playMusic()
           const raceRacers = racersForRace.map((racer, index) => ({
                ...racer,
@@ -354,12 +426,14 @@ function App() {
      }
 
      const newRace = () => {
+          stopVictorySound()
           gameRef.current?.resetRace()
           setResults([])
           setCountdown('')
           setRaceSeed('')
           setSeed('')
           setPhase('setup')
+          playMusic()
      }
 
      const copyResults = async () => {
@@ -417,7 +491,6 @@ function App() {
      const winnerNumber = winner
           ? String(racers.findIndex((racer) => racer.id === winner.id) + 1).padStart(3, '0')
           : ''
-     const modeName = settings.mode === 'distance' ? 'ĐUA ĐẾN ĐÍCH' : 'ĐUA TÍNH GIỜ'
      const searchTerm = racerSearch.trim().toLocaleLowerCase()
      const visibleRacers = racers
           .map((racer, index) => ({ racer, index }))
@@ -453,9 +526,39 @@ function App() {
                          <span className="brand-copy"><strong>Đường đua may mắn</strong><small>BỆNH VIỆN QUỐC TẾ CITY</small></span>
                     </a>
                     <div className="topbar-actions">
-                         <button className="icon-button" type="button" title={soundOn ? 'Tắt âm thanh' : 'Bật âm thanh'} aria-label={soundOn ? 'Tắt âm thanh' : 'Bật âm thanh'} onClick={() => setSoundOn((on) => !on)}>
-                              {soundOn ? <Volume2 size={19} /> : <VolumeX size={19} />}
+                         {phase === 'racing' || phase === 'paused' ? (
+                              <button
+                                   className="icon-button topbar-race-play"
+                                   type="button"
+                                   title={phase === 'paused' ? 'Tiếp tục' : 'Tạm dừng'}
+                                   aria-label={phase === 'paused' ? 'Tiếp tục' : 'Tạm dừng'}
+                                   onClick={pauseOrResume}
+                              >
+                                   {phase === 'paused' ? <Play size={18} fill="currentColor" /> : <Pause size={18} fill="currentColor" />}
+                              </button>
+                         ) : (
+                              <button
+                                   className="icon-button topbar-race-play"
+                                   type="button"
+                                   title={phase === 'finished' ? 'Đua lại' : 'Bắt đầu đua'}
+                                   aria-label={phase === 'finished' ? 'Đua lại' : 'Bắt đầu đua'}
+                                   disabled={!ready || racers.length < 2 || isLocked}
+                                   onClick={() => startRace()}
+                              >
+                                   <Play size={18} fill="currentColor" />
+                              </button>
+                         )}
+                         <button
+                              className="icon-button topbar-race-reset"
+                              type="button"
+                              title="Bắt đầu lại"
+                              aria-label="Bắt đầu lại"
+                              disabled={!ready || phase === 'countdown'}
+                              onClick={() => startRace()}
+                         >
+                              <RotateCcw size={17} />
                          </button>
+                         <span className="topbar-divider" aria-hidden="true" />
                          <button className="icon-button" type="button" title="Quản lý tay đua" aria-label="Mở danh sách tay đua" onClick={() => setCrewOpen(true)}>
                               <UsersRound size={19} />
                          </button>
@@ -496,7 +599,6 @@ function App() {
                                    </div>
 
                                    <div className="track-frame">
-                                        <div className="track-legend"><span><i className="legend-start" /> VẠCH XUẤT PHÁT</span><span className="track-mode"><Flag size={12} /> {modeName}</span></div>
                                         <div className="track-scroll">
                                              <RaceCanvas
                                                   ref={gameRef}
@@ -518,7 +620,7 @@ function App() {
                                                        <article className="winner-card" aria-live="assertive">
                                                             <div className="winner-brand">
                                                                  <img src="/assets/logo.png" alt="" />
-                                                                 <div><span>ĐƯỜNG ĐUA MAY MẮN</span><strong>CHUNG MỘT HÀNH TRÌNH · VƯƠN BƯỚC TƯƠNG LAI</strong></div>
+                                                                 <div><span>ĐƯỜNG ĐUA MAY MẮN</span><strong>CHUNG MỘT HÀNH TRÌNH · VỮNG BƯỚC TƯƠNG LAI</strong></div>
                                                             </div>
                                                             <div className="winner-stage">
                                                                  <span className="winner-laurel winner-laurel-left" aria-hidden="true">❧</span>
@@ -549,44 +651,6 @@ function App() {
                                                        </article>
                                                   </div>
                                              )}
-                                        </div>
-                                        <div className="track-footer"><span><span className="track-dot" /> {ready ? 'ĐƯỜNG ĐUA SẴN SÀNG' : 'ĐANG TẢI ĐƯỜNG ĐUA'}</span><span>MÃ ĐUA {raceSeed || 'NGẪU NHIÊN'}</span></div>
-                                   </div>
-
-                                   <div className="arena-controls">
-                                        <div className="main-controls">
-                                             {phase === 'racing' || phase === 'paused' ? (
-                                                  <button
-                                                       className="button button-primary start-button"
-                                                       type="button"
-                                                       title={phase === 'paused' ? 'Tiếp tục' : 'Tạm dừng'}
-                                                       aria-label={phase === 'paused' ? 'Tiếp tục' : 'Tạm dừng'}
-                                                       onClick={pauseOrResume}
-                                                  >
-                                                       {phase === 'paused' ? <Play size={18} fill="currentColor" /> : <Pause size={18} fill="currentColor" />}
-                                                  </button>
-                                             ) : (
-                                                  <button
-                                                       className="button button-primary start-button"
-                                                       type="button"
-                                                       title={phase === 'finished' ? 'Đua lại' : 'Bắt đầu đua'}
-                                                       aria-label={phase === 'finished' ? 'Đua lại' : 'Bắt đầu đua'}
-                                                       disabled={!ready || racers.length < 2 || isLocked}
-                                                       onClick={() => startRace()}
-                                                  >
-                                                       <Play size={18} fill="currentColor" />
-                                                  </button>
-                                             )}
-                                             <button
-                                                  className="button button-outline"
-                                                  type="button"
-                                                  title="Bắt đầu lại"
-                                                  aria-label="Bắt đầu lại"
-                                                  disabled={!ready || phase === 'countdown'}
-                                                  onClick={() => startRace()}
-                                             >
-                                                  <RotateCcw size={17} />
-                                             </button>
                                         </div>
                                    </div>
                               </section>
@@ -620,7 +684,7 @@ function App() {
                               </div>
                               <div className="quick-fill" aria-label="Đặt số lượng tay đua">
                                    <span>ĐẶT SỐ LƯỢNG</span>
-                                   {[5, 10, 20, 50, 100, MAX_RACERS].map((count) => <button type="button" key={count} className={racers.length === count ? 'quick-active' : ''} disabled={isLocked} onClick={() => fillRacers(count)}>{count}</button>)}
+                                   {[5, 10, 20, 50, 100, 200, MAX_RACERS].map((count) => <button type="button" key={count} className={racers.length === count ? 'quick-active' : ''} disabled={isLocked} onClick={() => fillRacers(count)}>{count}</button>)}
                               </div>
                               <div className="custom-fill">
                                    <label htmlFor="custom-racer-count">SỐ TAY ĐUA</label>
@@ -706,11 +770,15 @@ function App() {
                {showWaiting && (
                     <WaitingScreen
                          soundOn={soundOn}
-                         onToggleSound={() => setSoundOn((on) => !on)}
+                         maxRacers={MAX_RACERS}
+                         onToggleSound={toggleSound}
                          onOpenCrew={() => setCrewOpen(true)}
                          onOpenSettings={() => setSettingsOpen(true)}
                          onToggleFullscreen={toggleFullscreen}
-                         onStart={() => setShowWaiting(false)}
+                         onStart={() => {
+                              playMusic()
+                              setShowWaiting(false)
+                         }}
                          results={results}
                     />
                )}
@@ -719,6 +787,7 @@ function App() {
                     <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false) }}>
                          <section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
                               <div className="modal-heading"><div><div className="section-label"><span className="section-number">03</span> PREFERENCES</div><h2 id="settings-title">Race settings</h2></div><button className="icon-button" type="button" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={19} /></button></div>
+                              <div className="setting-toggle"><span><strong>Sound</strong><small>Mute or unmute background music and effects.</small></span><button type="button" role="switch" aria-label="Sound" aria-checked={soundOn} className={`toggle ${soundOn ? 'on' : ''}`} onClick={toggleSound}><span /></button></div>
                               <label className="modal-range"><span>Sound volume <strong>{Math.round(settings.volume * 100)}%</strong></span><input type="range" min="0" max="1" step="0.05" value={settings.volume} onChange={(event) => updateSettings('volume', Number(event.target.value))} /></label>
                               <label className="modal-range"><span>Race speed <strong>{settings.speed.toFixed(2)}×</strong></span><input type="range" min="0.65" max="1.7" step="0.05" value={settings.speed} onChange={(event) => updateSettings('speed', Number(event.target.value))} aria-label="Race speed" /></label>
                               <div className="setting-toggle"><span><strong>Winner confetti</strong><small>Celebrate the finish with a burst of color.</small></span><button type="button" role="switch" aria-label="Winner confetti" aria-checked={settings.confetti} className={`toggle ${settings.confetti ? 'on' : ''}`} onClick={() => updateSettings('confetti', !settings.confetti)}><span /></button></div>

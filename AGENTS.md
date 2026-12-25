@@ -55,7 +55,7 @@ The app is a client-side React 19 + TypeScript + Vite application. Phaser 3 rend
 
 ## Important behavior and constraints
 
-- Maximum roster: 200 (`MAX_RACERS` in `src/App.tsx`). Unnamed racers use the `Tay đua N` default. The roster manager is a centered, searchable modal; keep its controls usable at the full roster limit.
+- Maximum roster: 400 (`MAX_RACERS` in `src/App.tsx`). Unnamed racers use the `Tay đua N` default. The roster manager is a centered, searchable modal; keep its controls usable at the full roster limit.
 - Racer start X is the common start-line X. Keep all racers exactly aligned at the countdown start; randomize only their Y positions and performance profiles.
 - Default race mode is distance. A distance race stops immediately when the first racer crosses the finish line.
 - Race settings are in English. Preserve Vietnamese copy and font support elsewhere.

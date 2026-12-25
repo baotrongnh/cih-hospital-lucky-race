@@ -1131,9 +1131,45 @@ select {
      box-shadow: 0 3px 12px rgba(0, 26, 55, .18);
 }
 
-.app-shell .topbar-actions .icon-button:hover {
+.app-shell .topbar-actions .icon-button:hover:not(:disabled) {
      color: #fff3bd;
      background: rgba(16, 79, 136, .95);
+}
+
+.app-shell .topbar-actions .icon-button:disabled {
+     opacity: .45;
+     cursor: not-allowed;
+}
+
+.app-shell .topbar-actions .topbar-race-play {
+     color: #fff;
+     background: linear-gradient(180deg, #ff6068, #e83c4e);
+     border: 1px solid rgba(255, 196, 200, .55);
+     box-shadow: 0 3px 10px rgba(175, 38, 60, .38);
+}
+
+.app-shell .topbar-actions .topbar-race-play:hover:not(:disabled) {
+     color: #fff;
+     background: linear-gradient(180deg, #ff7077, #f04657);
+     filter: brightness(1.05);
+}
+
+.app-shell .topbar-actions .topbar-race-reset {
+     color: #164069;
+     background: linear-gradient(180deg, #ffffff, #dff4ff);
+     border: 1px solid rgba(255, 255, 255, .85);
+}
+
+.app-shell .topbar-actions .topbar-race-reset:hover:not(:disabled) {
+     color: #0d3257;
+     background: linear-gradient(180deg, #ffffff, #cbeaff);
+}
+
+.app-shell .topbar-divider {
+     width: 1px;
+     height: 24px;
+     margin: 0 2px;
+     background: rgba(189, 235, 255, .35);
 }
 
 .app-shell > .page-content {
@@ -1178,7 +1214,7 @@ select {
 
 .app-shell .track-frame {
      position: absolute;
-     inset: 76px 0 0;
+     inset: 64px 0 0;
      display: flex;
      flex-direction: column;
      width: 100%;
@@ -1186,9 +1222,7 @@ select {
      margin: 0;
      padding: 0;
      overflow: hidden;
-     background:
-          radial-gradient(ellipse at 50% 12%, rgba(255, 215, 120, .18), transparent 38%),
-          linear-gradient(180deg, #163b75 0%, #347ba7 38%, #174164 72%, #081a36 100%);
+     background: linear-gradient(180deg, #0d4298 0%, #1a68c9 18%, #092458 28%, #06183b 100%);
      border: 0;
      border-radius: 0;
 }
@@ -1252,10 +1286,10 @@ select {
 
 .app-shell .phaser-host canvas {
      display: block;
-     width: min(100%, calc((100dvh - 132px) * 2.2581)) !important;
+     width: min(100%, calc((100dvh - 64px) * 2.2581)) !important;
      height: auto !important;
      max-width: 100%;
-     max-height: calc(100dvh - 132px);
+     max-height: calc(100dvh - 64px);
      object-fit: contain;
      image-rendering: auto;
 }
@@ -1737,14 +1771,13 @@ select {
 }
 
 .app-shell.crew-open .setup-footer {
-     position: sticky;
+     position: relative;
      z-index: 4;
-     bottom: 0;
      min-height: 38px;
      flex: 0 0 auto;
-     margin-top: auto;
+     margin-top: 4px;
      padding-top: 11px;
-     background: linear-gradient(145deg, #fff, #f8fbff);
+     background: transparent;
      border-top: 1px solid #e4edf2;
      color: #648398;
      font-size: 12px;
@@ -1900,16 +1933,12 @@ select {
      }
 
      .app-shell .track-frame {
-          inset-block-start: 66px;
+          inset-block-start: 56px;
      }
 
-     .app-shell .track-legend {
-          height: 30px;
-          flex-basis: 30px;
-     }
-
-     .app-shell .arena-controls {
-          bottom: 10px;
+     .app-shell .phaser-host canvas {
+          width: min(100%, calc((100dvh - 56px) * 2.2581)) !important;
+          max-height: calc(100dvh - 56px);
      }
 }
 
@@ -2053,23 +2082,27 @@ select {
      z-index: 50;
 }
 
-/* Landscape 16:9 Full-Screen Waiting Screen */
+/* Full-Screen Waiting Screen */
 .waiting-screen {
      position: fixed;
      z-index: 30;
      inset: 0;
-     display: grid;
-     place-items: center;
-     overflow: hidden;
-     background: radial-gradient(circle at 50% 35%, #0f4ea3, #051c48 78%);
-}
-
-.waiting-stage {
-     position: relative;
-     width: min(100vw, calc(100dvh * 16 / 9));
-     height: min(100dvh, calc(100vw * 9 / 16));
+     width: 100vw;
+     height: 100dvh;
      overflow: hidden;
      user-select: none;
+     background: #0b4fa3;
+}
+
+/* Full-bleed 16:9 cover stage: fills viewport edge-to-edge while keeping racers aligned to the painted track */
+.waiting-stage {
+     position: absolute;
+     top: 50%;
+     left: 50%;
+     width: max(100vw, calc(100dvh * 16 / 9));
+     height: max(100dvh, calc(100vw * 9 / 16));
+     transform: translate(-50%, -50%);
+     overflow: hidden;
 }
 
 .waiting-bg {
@@ -2077,61 +2110,149 @@ select {
      inset: 0;
      width: 100%;
      height: 100%;
-     object-fit: cover;
+     object-fit: fill;
      pointer-events: none;
 }
 
-.waiting-icon-hotspot {
+/* Top-left curved brand banner matching the original visual identity */
+.waiting-brand-banner {
      position: absolute;
-     top: 4%;
-     width: 4.9%;
-     height: 9.2%;
-     padding: 0;
-     background: transparent;
-     border: 0;
-     border-radius: 22%;
-     cursor: pointer;
-     transition: background .15s ease, transform .15s ease;
+     z-index: 8;
+     top: 0;
+     left: 0;
+     display: flex;
+     align-items: center;
+     gap: clamp(10px, 1vw, 15px);
+     padding: clamp(10px, 1.3vh, 16px) clamp(26px, 3vw, 48px) clamp(14px, 1.8vh, 22px) clamp(14px, 1.5vw, 24px);
+     background: linear-gradient(125deg, #092c69 0%, #0e4696 68%, rgba(16, 87, 168, 0.92) 100%);
+     border-bottom: 2px solid rgba(154, 228, 255, 0.52);
+     border-right: 1px solid rgba(154, 228, 255, 0.36);
+     border-bottom-right-radius: clamp(44px, 5.5vw, 84px);
+     box-shadow: 0 8px 28px rgba(4, 24, 62, 0.36);
 }
 
-.waiting-icon-hotspot:hover {
-     background: rgba(255, 255, 255, .14);
-     transform: translateY(-1px);
-}
-
-.hotspot-sound { left: 78.3%; }
-.hotspot-crew { left: 83.6%; }
-.hotspot-settings { left: 88.9%; }
-.hotspot-fullscreen { left: 94.2%; }
-
-.waiting-muted-badge {
-     position: absolute;
-     right: -4px;
-     bottom: -4px;
-     width: 20px;
-     height: 20px;
+.waiting-brand-logo-box {
+     width: clamp(50px, 4.8vw, 68px);
+     height: clamp(46px, 4.4vw, 62px);
+     flex: 0 0 auto;
      display: grid;
      place-items: center;
+     padding: 4px;
+     background: rgba(255, 255, 255, 0.97);
+     border: 1.5px solid rgba(255, 255, 255, 0.85);
+     border-radius: 13px;
+     box-shadow: 0 4px 14px rgba(0, 18, 52, 0.25);
+}
+
+.waiting-brand-logo-box img {
+     width: 100%;
+     height: 100%;
+     object-fit: contain;
+     display: block;
+}
+
+.waiting-brand-copy {
+     display: flex;
+     flex-direction: column;
+     gap: 2px;
      color: #fff;
-     background: #e94456;
-     border: 2px solid #fff;
+}
+
+.waiting-brand-copy strong {
+     font-size: clamp(16px, 1.65vw, 25px);
+     font-weight: 900;
+     line-height: 1.08;
+     letter-spacing: -0.02em;
+     text-shadow: 0 2px 6px rgba(0, 18, 48, 0.4);
+     white-space: nowrap;
+}
+
+.waiting-brand-copy small {
+     color: #ccefff;
+     font-size: clamp(8.5px, 0.78vw, 12px);
+     font-weight: 800;
+     letter-spacing: 0.08em;
+     white-space: nowrap;
+}
+
+.waiting-brand-flag {
+     width: clamp(44px, 4.2vw, 66px);
+     flex: 0 0 auto;
+     margin-left: 2px;
+     display: flex;
+     align-items: center;
+     opacity: 0.92;
+     filter: drop-shadow(0 3px 6px rgba(0, 18, 52, 0.35));
+}
+
+.waiting-brand-flag svg {
+     width: 100%;
+     height: auto;
+     display: block;
+}
+
+/* Top-right crisp icon buttons */
+.waiting-topbar-actions {
+     position: absolute;
+     z-index: 8;
+     top: clamp(12px, 1.8vh, 20px);
+     right: clamp(12px, 1.8vw, 24px);
+     display: flex;
+     align-items: center;
+     gap: clamp(7px, 0.75vw, 11px);
+}
+
+.waiting-icon-btn {
+     position: relative;
+     width: clamp(40px, 3.6vw, 50px);
+     height: clamp(40px, 3.6vw, 50px);
+     display: grid;
+     place-items: center;
+     padding: 0;
+     color: #ffffff;
+     background: linear-gradient(180deg, rgba(10, 46, 98, 0.92), rgba(6, 29, 68, 0.94));
+     border: 1.5px solid rgba(169, 229, 255, 0.56);
+     border-radius: 13px;
+     box-shadow: 0 5px 16px rgba(4, 22, 56, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+     cursor: pointer;
+     transition: transform .15s ease, background .15s ease, border-color .15s ease;
+}
+
+.waiting-icon-btn:hover {
+     background: linear-gradient(180deg, rgba(18, 72, 142, 0.96), rgba(9, 44, 96, 0.98));
+     border-color: rgba(255, 240, 170, 0.85);
+     color: #fff4c2;
+     transform: translateY(-2px);
+}
+
+.waiting-muted-dot {
+     position: absolute;
+     right: 5px;
+     bottom: 5px;
+     width: 9px;
+     height: 9px;
+     background: #ef4444;
+     border: 1.5px solid #fff;
      border-radius: 50%;
 }
 
 .waiting-slogan {
      position: absolute;
-     top: 41.8%;
+     top: 43.2%;
      left: 50%;
      margin: 0;
-     width: 56%;
-     color: #0e2d5c;
-     font-size: clamp(12px, 1.85vw, 24px);
-     font-weight: 800;
+     padding: 4px 20px;
+     width: max-content;
+     max-width: 72%;
+     color: #0b2d64;
+     font-size: clamp(13px, 1.75vw, 25px);
+     font-weight: 850;
      font-style: italic;
      text-align: center;
-     text-shadow: 0 2px 6px rgba(255, 255, 255, .85);
+     text-shadow: 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 14px rgba(255, 255, 255, 0.9);
      transform: translateX(-50%);
      pointer-events: none;
+     letter-spacing: 0.01em;
 }
 
 .waiting-racer {
@@ -2313,13 +2434,13 @@ select {
      100% { transform: translateY(0px); }
 }
 
-/* 6. Nút BẮT ĐẦU (Center Bottom): Scale(1.0 -> 1.04 -> 1.0) 1.5s + bàn tay TranslateY(0 -> -4px -> 0) */
+/* 6. Nút BẮT ĐẦU (Center Bottom, safely above bottom pills on any aspect ratio) */
 .waiting-start-wrap {
      position: absolute;
-     z-index: 6;
+     z-index: 8;
      left: 50%;
-     top: 79.8%;
-     transform: translate(-50%, -50%);
+     bottom: clamp(78px, 11.5dvh, 118px);
+     transform: translateX(-50%);
 }
 
 .waiting-start-btn {
@@ -2397,25 +2518,79 @@ select {
      50%      { transform: translateY(-4px); }
 }
 
-/* Bottom info pill hotspots */
-.waiting-pill-hotspot {
+/* Bottom info pill bar */
+.waiting-bottom-bar {
      position: absolute;
-     bottom: 2.3%;
-     height: 6.4%;
-     background: transparent;
-     border: 0;
+     z-index: 8;
+     left: 50%;
+     bottom: clamp(14px, 2.2dvh, 24px);
+     transform: translateX(-50%);
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     gap: clamp(8px, 1.1vw, 18px);
+     max-width: calc(100vw - 24px);
+}
+
+.waiting-pill-btn {
+     display: inline-flex;
+     align-items: center;
+     justify-content: center;
+     gap: 8px;
+     height: clamp(36px, 4.4dvh, 44px);
+     padding: 0 clamp(14px, 1.7vw, 24px);
+     color: #ffffff;
+     background: linear-gradient(180deg, rgba(12, 49, 102, 0.94), rgba(6, 28, 64, 0.96));
+     border: 1.5px solid rgba(132, 214, 255, 0.56);
      border-radius: 999px;
+     box-shadow: 0 6px 18px rgba(4, 20, 52, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+     font-size: clamp(10.5px, 0.95vw, 13.5px);
+     font-weight: 850;
+     letter-spacing: 0.04em;
+     white-space: nowrap;
      cursor: pointer;
-     transition: background .15s ease;
+     transition: transform .15s ease, border-color .15s ease, background .15s ease;
 }
 
-.waiting-pill-hotspot:hover {
-     background: rgba(255, 255, 255, .14);
+.waiting-pill-btn:hover {
+     background: linear-gradient(180deg, rgba(19, 76, 146, 0.97), rgba(9, 44, 96, 0.98));
+     border-color: #ffe270;
+     transform: translateY(-2px);
 }
 
-.pill-leaderboard { left: 28.4%; width: 13.6%; }
-.pill-prizes { left: 43.9%; width: 12.2%; }
-.pill-guide { left: 57.9%; width: 13.6%; }
+.pill-icon-amber { color: #ffd44d; }
+.pill-icon-coral { color: #ff9a3c; }
+.pill-icon-sky { color: #90e0ff; }
+
+@media (max-width: 720px) {
+     .waiting-brand-banner {
+          padding: 8px 20px 10px 10px;
+          border-bottom-right-radius: 36px;
+     }
+
+     .waiting-brand-flag {
+          display: none;
+     }
+
+     .waiting-bottom-bar {
+          gap: 6px;
+     }
+
+     .waiting-pill-btn {
+          padding: 0 11px;
+          font-size: 9.5px;
+          gap: 5px;
+     }
+
+     .waiting-stage {
+          width: min(100vw, calc(100dvh * 16 / 9));
+          height: max(100dvh, calc(100vw * 9 / 16));
+     }
+
+     .waiting-bg {
+          object-fit: cover;
+     }
+}
 
 .waiting-info-backdrop {
      position: absolute;

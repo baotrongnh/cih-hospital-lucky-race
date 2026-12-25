@@ -55,10 +55,10 @@ const RaceCanvas = forwardRef<RaceCanvasHandle, RaceCanvasProps>(function RaceCa
                          import('./RaceScene'),
                     ])
                     if (disposed) return
-                    const displayWidth = Math.min(
-                         host.clientWidth || window.innerWidth,
-                         Math.max(1, window.innerHeight - 132) * RACE_SCENE_WIDTH / RACE_SCENE_HEIGHT,
-                    )
+     const displayWidth = Math.min(
+          host.clientWidth || window.innerWidth,
+          Math.max(1, window.innerHeight - 64) * RACE_SCENE_WIDTH / RACE_SCENE_HEIGHT,
+     )
                     const renderScale = Math.max(
                          1,
                          Math.min(2, displayWidth / RACE_SCENE_WIDTH * (window.devicePixelRatio || 1)),
