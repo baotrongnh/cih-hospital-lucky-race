@@ -613,7 +613,7 @@ export class RaceScene extends Phaser.Scene {
                }).setOrigin(0.5).setDepth(1).setData('track-label', true)
           }
 
-          drawHospital('left', 'KHOA THẨM MỸ &\nY HỌC TÁI TẠO', 0x159c85)
+          drawHospital('left', 'Đơn nguyên thẩm mỹ \n & Y học tái tạo', 0x159c85)
           drawHospital('right', 'KHOA GÂY MÊ\nHỒI SỨC', 0x2167a2)
 
           drawTree(15, 145, 0.85)
