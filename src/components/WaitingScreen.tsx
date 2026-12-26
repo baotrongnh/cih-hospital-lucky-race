@@ -124,7 +124,7 @@ export default function WaitingScreen({
                     </div>
                     <div className="waiting-brand-copy">
                          <strong>Đường đua may mắn</strong>
-                         <small>Đơn nguyên Thẩm mỹ <br/> & Y học tái tạo - Gây mê - hồi sức</small>
+                         <small>Đơn nguyên Thẩm mỹ & Gây mê - hồi sức</small>
                     </div>
                     <span className="waiting-brand-flag" aria-hidden="true">
                          <svg viewBox="0 0 88 52" fill="none">
