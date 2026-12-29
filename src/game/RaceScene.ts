@@ -8,6 +8,14 @@ import {
      type RacerRaceState,
 } from './raceSimulation'
 
+import {
+     COUNTDOWN_GO_BANNER_DURATION,
+     COUNTDOWN_T1,
+     COUNTDOWN_T2,
+     COUNTDOWN_T3,
+     COUNTDOWN_T_GO,
+} from './countdownTiming'
+
 export const RACE_SCENE_WIDTH = 1400
 export const RACE_SCENE_HEIGHT = 620
 
@@ -19,6 +27,7 @@ export interface RaceCallbacks {
      onCountdown: (label: string) => void
      onWinner: (results: RaceResult[], seed: string) => void
      onSeed: (seed: string) => void
+     getCountdownAudioTime?: () => number | null
 }
 
 export interface StartRaceOptions {
@@ -79,6 +88,7 @@ export class RaceScene extends Phaser.Scene {
      private raceEngine: RaceEngine | null = null
      private phase: RacePhase = 'setup'
      private countdownElapsed = 0
+     private goBannerRemaining = 0
      private raceElapsed = 0
      private countdownLabel = ''
      private winnerSeed = ''
@@ -192,10 +202,11 @@ export class RaceScene extends Phaser.Scene {
           this.clearConfetti()
           this.raceElapsed = 0
           this.countdownElapsed = 0
-          this.countdownLabel = '3'
+          this.goBannerRemaining = 0
+          this.countdownLabel = ''
           this.rebuildRunners()
           this.setPhase('countdown')
-          this.callbacks?.onCountdown('3')
+          this.callbacks?.onCountdown('')
           this.redrawTrack()
      }
 
@@ -213,6 +224,8 @@ export class RaceScene extends Phaser.Scene {
           this.raceEngine = null
           this.raceElapsed = 0
           this.countdownElapsed = 0
+          this.goBannerRemaining = 0
+          this.countdownLabel = ''
           this.clearConfetti()
           this.runners.forEach((runner) => {
                runner.progress = 0
@@ -234,20 +247,33 @@ export class RaceScene extends Phaser.Scene {
      update(_time: number, delta: number) {
           const seconds = delta / 1000
           if (this.phase === 'countdown') {
-               this.countdownElapsed += seconds
-               const nextLabel = this.countdownElapsed < 1
-                    ? '3'
-                    : this.countdownElapsed < 2
-                         ? '2'
-                         : this.countdownElapsed < 3
-                              ? '1'
-                              : 'GO!'
-               if (nextLabel !== this.countdownLabel) {
-                    this.countdownLabel = nextLabel
-                    this.callbacks?.onCountdown(nextLabel)
-               }
-               if (this.countdownElapsed >= 3.65) {
+               const audioTime = this.callbacks?.getCountdownAudioTime?.() ?? null
+               if (audioTime !== null) this.countdownElapsed = audioTime
+               else this.countdownElapsed += seconds
+
+               if (this.countdownElapsed >= COUNTDOWN_T_GO) {
+                    this.countdownLabel = 'GO!'
+                    this.goBannerRemaining = COUNTDOWN_GO_BANNER_DURATION
+                    this.callbacks?.onCountdown('GO!')
                     this.setPhase('racing')
+               } else {
+                    const nextLabel = this.countdownElapsed < COUNTDOWN_T3
+                         ? ''
+                         : this.countdownElapsed < COUNTDOWN_T2
+                              ? '3'
+                              : this.countdownElapsed < COUNTDOWN_T1
+                                   ? '2'
+                                   : '1'
+                    if (nextLabel !== this.countdownLabel) {
+                         this.countdownLabel = nextLabel
+                         this.callbacks?.onCountdown(nextLabel)
+                    }
+               }
+          } else if (this.goBannerRemaining > 0) {
+               this.goBannerRemaining -= seconds
+               if (this.goBannerRemaining <= 0) {
+                    this.goBannerRemaining = 0
+                    this.countdownLabel = ''
                     this.callbacks?.onCountdown('')
                }
           }
@@ -605,7 +631,7 @@ export class RaceScene extends Phaser.Scene {
 
                this.add.text(scaleX(panelX + 54 + (panelWidth - 58) / 2), iconY, department, {
                     fontFamily: '"Segoe UI", Arial, sans-serif',
-                    fontSize: '12px',
+                    fontSize: department.split('\n').length >= 3 ? '10.5px' : '12px',
                     fontStyle: 'bold',
                     color: '#12385c',
                     align: 'center',
@@ -613,7 +639,7 @@ export class RaceScene extends Phaser.Scene {
                }).setOrigin(0.5).setDepth(1).setData('track-label', true)
           }
 
-          drawHospital('left', 'Đơn nguyên thẩm mỹ \n & Y học tái tạo', 0x159c85)
+          drawHospital('left', 'ĐƠN NGUYÊN\nTHẨM MỸ &\nY HỌC TÁI TẠO', 0x159c85)
           drawHospital('right', 'KHOA GÂY MÊ\nHỒI SỨC', 0x2167a2)
 
           drawTree(15, 145, 0.85)

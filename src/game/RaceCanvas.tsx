@@ -73,6 +73,7 @@ const RaceCanvas = forwardRef<RaceCanvasHandle, RaceCanvasProps>(function RaceCa
                               onCountdown: (label) => callbacksRef.current.onCountdown(label),
                               onWinner: (results, seed) => callbacksRef.current.onWinner(results, seed),
                               onSeed: (seed) => callbacksRef.current.onSeed(seed),
+                              getCountdownAudioTime: () => callbacksRef.current.getCountdownAudioTime?.() ?? null,
                          })
                          sceneRef.current.setRacers(racersRef.current)
                          sceneRef.current.setDisplayOptions(

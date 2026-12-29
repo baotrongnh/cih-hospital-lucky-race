@@ -23,7 +23,9 @@ import {
 } from 'lucide-react'
 import { CHARACTERS, getCharacter } from './data/characters'
 import WaitingScreen from './components/WaitingScreen'
+import WinnerFireworks from './components/WinnerFireworks'
 import RaceCanvas, { type RaceCanvasHandle } from './game/RaceCanvas'
+import { COUNTDOWN_AUDIO_START_OFFSET } from './game/countdownTiming'
 import type { RaceCallbacks } from './game/RaceScene'
 import type { RacePhase, RaceResult, Racer, RaceSettings } from './types'
 
@@ -110,7 +112,8 @@ function WinnerCharacter({ racer }: { racer: Racer }) {
 
 function App() {
      const gameRef = useRef<RaceCanvasHandle>(null)
-     const audioContextRef = useRef<AudioContext | null>(null)
+     const waitingMusicRef = useRef<HTMLAudioElement>(null)
+     const countdownSoundRef = useRef<HTMLAudioElement>(null)
      const musicRef = useRef<HTMLAudioElement>(null)
      const victorySoundRef = useRef<HTMLAudioElement>(null)
      const [racers, setRacers] = useState<Racer[]>(initialRacers)
@@ -143,78 +146,135 @@ function App() {
           volume: 0.55,
      })
 
-     const playMusic = (forceUnmute = false) => {
-          const music = musicRef.current
-          if (!music) return false
-          const effectiveSoundOn = forceUnmute ? true : soundOn
-          if (!effectiveSoundOn || settings.volume <= 0) return false
-          music.volume = settings.volume
-          music.muted = false
-          const playPromise = music.play()
+     const stopAudio = (element: HTMLAudioElement | null, reset = true) => {
+          if (!element) return
+          element.pause()
+          if (reset) element.currentTime = 0
+     }
+
+     const playAudioElement = (element: HTMLAudioElement | null, reset = false, startAt?: number) => {
+          if (!element || !soundOn || settings.volume <= 0) return false
+          if (startAt !== undefined) element.currentTime = startAt
+          else if (reset) element.currentTime = 0
+          element.volume = settings.volume
+          element.muted = false
+          const playPromise = element.play()
           if (playPromise) {
                void playPromise.catch((error: unknown) => {
                     if (error instanceof DOMException && error.name === 'NotAllowedError') return
-                    console.error('Unable to play race music:', error)
+                    console.error('Unable to play audio:', error)
                })
           }
           return true
      }
 
-     const stopVictorySound = () => {
-          const victorySound = victorySoundRef.current
-          if (!victorySound) return
-          victorySound.pause()
-          victorySound.currentTime = 0
+     const playWaitingMusic = () => playAudioElement(waitingMusicRef.current)
+     const playMusic = () => playAudioElement(musicRef.current)
+     const stopVictorySound = () => stopAudio(victorySoundRef.current, true)
+     const stopCountdownSound = () => stopAudio(countdownSoundRef.current, true)
+
+     const playCountdownSound = () => {
+          const countdownSound = countdownSoundRef.current
+          if (!countdownSound) return
+          countdownSound.volume = settings.volume
+          countdownSound.muted = !soundOn || settings.volume <= 0
+          try {
+               countdownSound.currentTime = COUNTDOWN_AUDIO_START_OFFSET
+          } catch {
+               // Ignore seek errors before metadata is loaded
+          }
+          const playPromise = countdownSound.play()
+          if (playPromise) {
+               void playPromise.catch((error: unknown) => {
+                    if (error instanceof DOMException && error.name === 'NotAllowedError') return
+                    console.error('Unable to play countdown audio:', error)
+               })
+          }
      }
 
      const toggleSound = () => {
           setSoundOn((on) => {
                const nextOn = !on
-               const music = musicRef.current
-               if (music) {
-                    if (!nextOn) {
-                         music.muted = true
-                    } else if (settings.volume > 0 && phase !== 'paused' && phase !== 'finished') {
-                         music.volume = settings.volume
-                         music.muted = false
-                         void music.play().catch(() => {})
+               const muted = !nextOn || settings.volume <= 0
+               if (waitingMusicRef.current) waitingMusicRef.current.muted = muted
+               if (countdownSoundRef.current) countdownSoundRef.current.muted = muted
+               if (musicRef.current) musicRef.current.muted = muted
+               if (victorySoundRef.current) victorySoundRef.current.muted = muted
+
+               if (nextOn && settings.volume > 0) {
+                    if (phase === 'setup') {
+                         const waitingMusic = waitingMusicRef.current
+                         if (waitingMusic) {
+                              waitingMusic.volume = settings.volume
+                              void waitingMusic.play().catch(() => {})
+                         }
+                    } else if (phase === 'racing') {
+                         const raceMusic = musicRef.current
+                         if (raceMusic) {
+                              raceMusic.volume = settings.volume
+                              void raceMusic.play().catch(() => {})
+                         }
                     }
                }
                return nextOn
           })
      }
 
-     const playVictorySound = () => {
-          const victorySound = victorySoundRef.current
-          if (!victorySound || !soundOn || settings.volume <= 0) return
-          victorySound.currentTime = 0
-          victorySound.volume = settings.volume
-          victorySound.muted = false
-          void victorySound.play().catch((error: unknown) => {
-               if (error instanceof DOMException && error.name === 'NotAllowedError') return
-               console.error('Unable to play victory sound:', error)
-          })
-     }
+     const playVictorySound = () => playAudioElement(victorySoundRef.current, true)
 
      useEffect(() => {
-          const music = musicRef.current
+          const waitingMusic = waitingMusicRef.current
+          const countdownSound = countdownSoundRef.current
+          const raceMusic = musicRef.current
           const victorySound = victorySoundRef.current
+          const isMuted = !soundOn || settings.volume <= 0
+
           if (victorySound) {
                victorySound.volume = settings.volume
-               victorySound.muted = !soundOn || settings.volume <= 0
+               victorySound.muted = isMuted
           }
-          if (!music) return
+          if (countdownSound) {
+               countdownSound.volume = settings.volume
+               countdownSound.muted = isMuted
+          }
+          if (waitingMusic) {
+               waitingMusic.volume = settings.volume
+               waitingMusic.muted = isMuted
+          }
+          if (raceMusic) {
+               raceMusic.volume = settings.volume
+               raceMusic.muted = isMuted
+          }
 
-          music.volume = settings.volume
-          music.muted = !soundOn || settings.volume <= 0
+          if (phase === 'setup') {
+               stopAudio(raceMusic, true)
+               stopCountdownSound()
+               stopVictorySound()
+          } else if (phase === 'countdown') {
+               stopAudio(waitingMusic, true)
+               stopAudio(raceMusic, true)
+               stopVictorySound()
+          } else if (phase === 'racing') {
+               stopAudio(waitingMusic, true)
+               stopVictorySound()
+          } else if (phase === 'paused') {
+               stopAudio(waitingMusic, false)
+               stopAudio(raceMusic, false)
+          } else if (phase === 'finished') {
+               stopAudio(waitingMusic, true)
+               stopAudio(raceMusic, true)
+               stopCountdownSound()
+          }
 
-          const shouldPlay = soundOn && settings.volume > 0 && phase !== 'paused' && phase !== 'finished'
-          if (!shouldPlay) {
-               music.pause()
+          const activeMusic = phase === 'setup'
+               ? waitingMusic
+               : phase === 'racing'
+                    ? raceMusic
+                    : null
+
+          if (!activeMusic || isMuted) {
                return
           }
-
-          stopVictorySound()
 
           let disposed = false
           const removeUnlockListeners = () => {
@@ -222,33 +282,32 @@ function App() {
                window.removeEventListener('keydown', handleFirstInteraction)
                window.removeEventListener('touchstart', handleFirstInteraction)
           }
-          const tryStartMusic = () => {
-               if (disposed || !musicRef.current) return
-               const currentMusic = musicRef.current
-               currentMusic.volume = settings.volume
-               currentMusic.muted = false
-               if (!currentMusic.paused) {
+          const tryStartActiveMusic = () => {
+               if (disposed) return
+               activeMusic.volume = settings.volume
+               activeMusic.muted = false
+               if (!activeMusic.paused) {
                     removeUnlockListeners()
                     return
                }
-               void currentMusic.play()
+               void activeMusic.play()
                     .then(() => {
                          removeUnlockListeners()
                     })
                     .catch((error: unknown) => {
                          if (error instanceof DOMException && error.name === 'NotAllowedError') return
-                         console.error('Unable to play race music:', error)
+                         console.error('Unable to play music:', error)
                     })
           }
           const handleFirstInteraction = () => {
-               tryStartMusic()
+               tryStartActiveMusic()
           }
 
-          if (music.paused) {
+          if (activeMusic.paused) {
                window.addEventListener('pointerdown', handleFirstInteraction, { passive: true })
                window.addEventListener('keydown', handleFirstInteraction, { passive: true })
                window.addEventListener('touchstart', handleFirstInteraction, { passive: true })
-               tryStartMusic()
+               tryStartActiveMusic()
           }
 
           return () => {
@@ -302,47 +361,28 @@ function App() {
           return () => window.clearTimeout(timer)
      }, [devModalOpen])
 
-     const playCue = (cue: 'countdown' | 'go') => {
-          if (!soundOn || settings.volume <= 0) return
-          const AudioContextClass = window.AudioContext ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-          if (!AudioContextClass) return
-          const context = audioContextRef.current ?? new AudioContextClass()
-          audioContextRef.current = context
-          if (context.state === 'suspended') void context.resume()
-          const frequencies = cue === 'go' ? [659.25] : [440]
-          frequencies.forEach((frequency, index) => {
-               const oscillator = context.createOscillator()
-               const gain = context.createGain()
-               const startAt = context.currentTime + index * 0.11
-               oscillator.type = 'sine'
-               oscillator.frequency.value = frequency
-               gain.gain.setValueAtTime(settings.volume * 0.14, startAt)
-               gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.16)
-               oscillator.connect(gain)
-               gain.connect(context.destination)
-               oscillator.start(startAt)
-               oscillator.stop(startAt + 0.36)
-          })
-     }
-
      const callbacks: RaceCallbacks = {
-          onPhaseChange: setPhase,
+          onPhaseChange: (nextPhase) => {
+               setPhase(nextPhase)
+               if (nextPhase === 'racing') playMusic()
+          },
           onCountdown: (label) => {
                setCountdown(label)
-               if (label === 'GO!') playCue('go')
-               else if (label) playCue('countdown')
           },
           onWinner: (nextResults, nextSeed) => {
                setResults(nextResults)
                setRaceSeed(nextSeed)
                setCountdown('')
-               if (musicRef.current) {
-                    musicRef.current.pause()
-                    musicRef.current.currentTime = 0
-               }
+               stopAudio(musicRef.current, true)
+               stopCountdownSound()
                playVictorySound()
           },
           onSeed: setRaceSeed,
+          getCountdownAudioTime: () => {
+               const el = countdownSoundRef.current
+               if (!el || el.paused || el.ended || el.readyState < 2) return null
+               return Math.max(0, el.currentTime - COUNTDOWN_AUDIO_START_OFFSET)
+          },
      }
 
      const updateSettings = <Key extends keyof RaceSettings>(key: Key, value: RaceSettings[Key]) => {
@@ -398,14 +438,16 @@ function App() {
      const startRace = (racersForRace = racers) => {
           if (!ready || racersForRace.length < 2) return
           stopVictorySound()
-          playMusic()
+          stopAudio(waitingMusicRef.current, true)
+          stopAudio(musicRef.current, true)
+          playCountdownSound()
           const raceRacers = racersForRace.map((racer, index) => ({
                ...racer,
                name: racer.name.trim() || defaultRacerName(index + 1),
           }))
           setRacers(raceRacers)
           setResults([])
-          setCountdown('3')
+          setCountdown('')
           const nextSeed = seed.trim()
           const targetWinnerId = devWinnerNumber !== null
                && devWinnerNumber >= 1
@@ -427,13 +469,15 @@ function App() {
 
      const newRace = () => {
           stopVictorySound()
+          stopCountdownSound()
+          stopAudio(musicRef.current, true)
           gameRef.current?.resetRace()
           setResults([])
           setCountdown('')
           setRaceSeed('')
           setSeed('')
           setPhase('setup')
-          playMusic()
+          playWaitingMusic()
      }
 
      const copyResults = async () => {
@@ -501,6 +545,17 @@ function App() {
 
      return (
           <div className={`app-shell ${crewOpen ? 'crew-open' : ''}`}>
+               <audio
+                    ref={waitingMusicRef}
+                    src="/assets/audio/waiting%20screen%20music.mp3"
+                    loop
+                    preload="auto"
+               />
+               <audio
+                    ref={countdownSoundRef}
+                    src="/assets/audio/Countdown%203,%202,%201...%20GO!%20(Deep%20Voice)%20-%20Sound%20Effect.mp3"
+                    preload="auto"
+               />
                <audio
                     ref={musicRef}
                     src="/assets/audio/Subway%20Surfers%20Theme%20%28Deep%20House%20Remix%29%20-%20Memnicus.mp3"
@@ -608,13 +663,14 @@ function App() {
                                                   showNames={settings.showNames}
                                                   showNumbers={settings.showNumbers}
                                              />
-                                             {countdown && phase === 'countdown' && (
-                                                  <div className={`countdown-overlay ${countdown === 'GO!' ? 'is-go' : ''}`} aria-live="assertive">
+                                             {countdown && (phase === 'countdown' || countdown === 'GO!') && (
+                                                  <div key={countdown} className={`countdown-overlay ${countdown === 'GO!' ? 'is-go' : ''}`} aria-live="assertive">
                                                        <span>{countdown === 'GO!' ? 'XUẤT PHÁT!' : countdown}</span>
                                                   </div>
                                              )}
                                              {winner && phase === 'finished' && (
                                                   <div className="winner-overlay">
+                                                       <WinnerFireworks active={settings.confetti} />
                                                        <div className="winner-confetti confetti-one" aria-hidden="true" />
                                                        <div className="winner-confetti confetti-two" aria-hidden="true" />
                                                        <article className="winner-card" aria-live="assertive">
@@ -776,7 +832,7 @@ function App() {
                          onOpenSettings={() => setSettingsOpen(true)}
                          onToggleFullscreen={toggleFullscreen}
                          onStart={() => {
-                              playMusic()
+                              playWaitingMusic()
                               setShowWaiting(false)
                          }}
                          results={results}

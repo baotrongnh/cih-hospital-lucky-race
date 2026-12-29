@@ -400,6 +400,7 @@ body {
      align-items: center;
      overflow-x: hidden;
      overflow-y: auto;
+     user-select: none;
      color: #15396b;
      text-align: center;
      background:
@@ -1312,32 +1313,65 @@ select {
      box-shadow: 0 0 7px rgba(109, 255, 173, .75);
 }
 
+.winner-fireworks-canvas {
+     position: absolute;
+     z-index: 1;
+     inset: 0;
+     width: 100%;
+     height: 100%;
+     pointer-events: none;
+}
+
 .app-shell .countdown-overlay {
      inset: 0;
      display: grid;
      place-items: center;
      background: rgba(4, 28, 66, .18);
      backdrop-filter: blur(2px);
+     pointer-events: none;
+}
+
+.app-shell .countdown-overlay.is-go {
+     background: transparent;
+     backdrop-filter: none;
 }
 
 .app-shell .countdown-overlay span {
-     width: 112px;
-     height: 112px;
+     width: 124px;
+     height: 124px;
      color: #10396e;
      background: linear-gradient(150deg, #fffdf0, #ffd85d);
      border: 4px solid #fff3bd;
-     box-shadow: 0 0 0 6px rgba(255, 210, 77, .35), 0 12px 30px rgba(0, 19, 53, .42);
-     font-size: 52px;
+     box-shadow: 0 0 0 8px rgba(255, 210, 77, .35), 0 14px 36px rgba(0, 19, 53, .45);
+     font-size: 58px;
      font-weight: 900;
+     animation: countdown-beat-pop .32s cubic-bezier(.16, 1.35, .3, 1) both;
 }
 
 .app-shell .countdown-overlay.is-go span {
      width: auto;
-     min-width: 180px;
-     height: 88px;
-     padding: 0 22px;
-     color: #10396e;
-     font-size: 27px;
+     min-width: 220px;
+     height: 92px;
+     padding: 0 28px;
+     color: #fffdf0;
+     background: linear-gradient(135deg, #ff4d6d, #ff9f1c);
+     border-color: #fff6c9;
+     box-shadow: 0 0 0 8px rgba(255, 196, 77, .4), 0 16px 40px rgba(105, 18, 35, .48);
+     font-size: 30px;
+     letter-spacing: .04em;
+     text-shadow: 0 2px 6px rgba(96, 14, 28, .45);
+     animation: countdown-go-pop .42s cubic-bezier(.16, 1.4, .3, 1) both;
+}
+
+@keyframes countdown-beat-pop {
+     0% { opacity: 0; transform: scale(1.55); }
+     100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes countdown-go-pop {
+     0% { opacity: 0; transform: scale(.65); }
+     60% { opacity: 1; transform: scale(1.12); }
+     100% { opacity: 1; transform: scale(1); }
 }
 
 .app-shell .arena-controls {
@@ -2168,11 +2202,13 @@ select {
 }
 
 .waiting-brand-copy small {
+     max-width: clamp(195px, 21vw, 315px);
      color: #ccefff;
-     font-size: clamp(8.5px, 0.78vw, 12px);
+     font-size: clamp(8.5px, 0.72vw, 11.5px);
      font-weight: 800;
-     letter-spacing: 0.08em;
-     white-space: nowrap;
+     line-height: 1.25;
+     letter-spacing: 0.03em;
+     white-space: normal;
 }
 
 .waiting-brand-flag {
