@@ -87,7 +87,7 @@ const RaceCanvas = forwardRef<RaceCanvasHandle, RaceCanvasProps>(function RaceCa
                          width: renderWidth,
                          height: renderHeight,
                          parent: host,
-                         backgroundColor: '#eaf8ff',
+                         backgroundColor: '#071b3e',
                          transparent: false,
                          render: { antialias: true, roundPixels: false },
                          scale: { mode: Phaser.Scale.NONE, width: renderWidth, height: renderHeight },

@@ -10,7 +10,9 @@ The app is a client-side React 19 + TypeScript + Vite application. Phaser 3 rend
 
 - `src/App.tsx`: application state, roster/settings controls, race callbacks, countdown, winner UI.
 - `src/game/RaceCanvas.tsx`: React/Phaser lifecycle boundary; lazily creates and destroys the Phaser game.
-- `src/game/RaceScene.ts`: Phaser scene, track drawing, character sprites/animation, visual effects and results callback.
+- `src/game/RaceScene.ts`: Phaser scene, character sprites/animation, ground shadows, confetti and results callback.
+- `src/game/trackRenderer.ts`: pre-rendered high-DPI Canvas2D hospital frontage & dark-stadium asphalt track backdrop plus animated LED rail, forward pace chevrons, START countdown lamps, and FINISH gate accents.
+- `src/game/boostTrailRenderer.ts`: history-based tapered aerodynamic speed-boost ribbons, needle wind wisps, sonic ignition rings, and pooled dust/spark particles with field-size LOD.
 - `src/game/raceSimulation.ts`: deterministic seeded race physics and authoritative rankings.
 - `src/types.ts`: shared racer, settings, animation and result types.
 - `src/data/characters.ts`: character catalogue and animation-frame manifest.
